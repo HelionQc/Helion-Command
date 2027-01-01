@@ -5,7 +5,7 @@ from actions import Problem, kind_of, plain
 AUTO_NAMES = {"welcome": "welcome", "auto role": "autorole", "autorole": "autorole", "spam filter": "spam", "spam": "spam",
               "scheduled posts": "schedule", "schedule": "schedule", "server alert": "program", "palworld alert": "program",
               "github alert": "github", "github": "github", "mod log": "log", "log": "log",
-              "raids": "raids", "raid nights": "raids", "recruits": "recruits", "recruit tracker": "recruits", "war report": "wvw", "guild lock": "lock", "guild lock reminder": "lock", "wvw": "wvw"}
+              "raids": "raids", "raid nights": "raids", "recruits": "recruits", "recruit tracker": "recruits", "war report": "wvw", "account roles": "accounts", "auto roles": "accounts", "guild lock": "lock", "guild lock reminder": "lock", "wvw": "wvw"}
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 UNIT = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 

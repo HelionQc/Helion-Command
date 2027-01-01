@@ -1,41 +1,45 @@
 {
- "version": "0.13",
+ "version": "0.14",
  "notes": [
-  "New in WvW: guild lock reminder, 1 week, 3 days, 1 day, 8 hours and 2 hours before the game locks the choice",
-  "Members press a button to say they checked, and only the others get pinged again",
-  "The header burns: flames, flowing lava and more sparks",
-  "The menu fits in narrow windows"
+  "Account roles: members link their Guild Wars 2 account and get their roles by themselves",
+  "The guild lock reminder checks linked members in the game",
+  "The header is now a real fire: burning coals, slow flames and light smoke"
  ],
  "files": [
   {
    "path": "actions.py",
-   "size": 19193,
-   "sha256": "4473381cb476291e8694437f60ec049dd3720cb96287a2d65f7b872ff7c3dde0"
+   "size": 19990,
+   "sha256": "35c516960866c8f5abf6538b2edce113ca84bfb4d59801e825698528dcdc0108"
   },
   {
    "path": "automations.py",
-   "size": 9722,
-   "sha256": "97797557f147ad2ee5e0dba5112cfd87ba0048c2733e52a4f2d2939052503f00"
+   "size": 9783,
+   "sha256": "c327909034712b9e4987b1f9bc623a1484cd3be49ca530870bf09d28e1a9ed18"
   },
   {
    "path": "bot.py",
-   "size": 9461,
-   "sha256": "54ec6975455273205550a72a70576c022d5f0e3f01926dc01c7557696c00f7ed"
+   "size": 10154,
+   "sha256": "6e19e24f490df8361291fc8f4da03f9c13d24c06c766f0d9b5b063c26d23b15e"
   },
   {
    "path": "guildlife.py",
-   "size": 18051,
-   "sha256": "026cb5f700d92c27418e764835e4b5fcc22619887ed320449441477a42362dba"
+   "size": 18139,
+   "sha256": "f351acbcfb1a50c203856e2faef7cb100bb8023b4ec5a856d7a54847bd08551e"
   },
   {
    "path": "gw2.py",
-   "size": 23057,
-   "sha256": "1760e768996c6bbee5f18769fc2f4ece41462ea4519370ce7357856a8fbe47b7"
+   "size": 25691,
+   "sha256": "a8dab36bed6e581b60c14c5e7d5ef2bf2f3bfed8358cf537bb847eb5c9c1bb10"
+  },
+  {
+   "path": "links.py",
+   "size": 16157,
+   "sha256": "98a4c0516e2b363103b9007e39dde2f3ea1c27375d7a10f0b2048f744f49b0a3"
   },
   {
    "path": "main.py",
-   "size": 21725,
-   "sha256": "766ebfde5a64a27554a2dc00c40f573a6b3a8d5a85d9381b8e43c7687f47eaf7"
+   "size": 22401,
+   "sha256": "0556ea4d2dbea6ef306e24cab6a42ff6020574b28007dc90816443e1641dafa2"
   },
   {
    "path": "requirements.txt",
@@ -44,8 +48,8 @@
   },
   {
    "path": "store.py",
-   "size": 3346,
-   "sha256": "991d57407a99a035789051c92dcfc4b224861fb9fef9be5c3fc9b4d0f9433bcf"
+   "size": 3558,
+   "sha256": "db7b11cb0b4c065cf7af3b300c76b41e9447636e15bf792797af1127bf3d9f19"
   },
   {
    "path": "updater.py",
@@ -109,13 +113,13 @@
   },
   {
    "path": "web/index.html",
-   "size": 57460,
-   "sha256": "c2061a35ccc612ad2673af40dfbbf52428a1c016823470ab7e9c4d1ecc311445"
+   "size": 65410,
+   "sha256": "a03984c28e0f531d044f04c96241ab9000868d23782fe0b12d4988c385263497"
   },
   {
    "path": "words.py",
-   "size": 8418,
-   "sha256": "9cd45a2774a17411717a072a09d5512fe124c473f8708f1bdd9fdd67eab9b008"
+   "size": 8473,
+   "sha256": "0ad35005ce514dc9f98d7ab9462d1a11f9edd5b5a0c2793fb824755e86ef0881"
   }
  ]
 }

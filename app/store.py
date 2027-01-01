@@ -14,6 +14,7 @@ DEFAULT_AUTO = {
               "post_hours": 48, "min_minutes": 15, "weekly": [], "posted": []},
     "wvw": {"on": False, "channel": "", "daily": True, "time": "19:00", "reset": 60, "last": "", "warned": 0},
     "lock": {"on": False, "channel": "", "role": "", "target": "", "note": "", "steps": [168, 72, 24, 8, 2]},
+    "accounts": {"on": False, "channel": "", "rules": [], "remove": True, "code": True},
     "recruits": {"on": False, "channel": "", "role": "", "trial_days": 14},
 }
 
@@ -25,6 +26,7 @@ class Store:
         self.config = self._read("config.json", {"token": "", "servers": {}, "seen": {}})
         self.activity = self._read("activity.json", [])
         self.guilds = self._read("guild.json", {})
+        self.links = self._read("links.json", {})
 
     def _read(self, name, default):
         path = self.folder / name
@@ -46,6 +48,9 @@ class Store:
 
     def save(self):
         self._write("config.json", self.config)
+
+    def save_links(self):
+        self._write("links.json", self.links)
 
     def save_guilds(self):
         self._write("guild.json", self.guilds)

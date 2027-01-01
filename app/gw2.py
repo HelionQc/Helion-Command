@@ -14,6 +14,10 @@ TEAMS = {11001: "Moogooloo", 11002: "Rall's Rest", 11003: "Domain of Torment", 1
 COLORS = {"red": ("🔴", 0xE0503C), "blue": ("🔵", 0x4A8BE0), "green": ("🟢", 0x4FB36A)}
 
 
+class KeyProblem(Problem):
+    """The key itself is refused, as opposed to the game being down."""
+
+
 def simple(name):
     """Letters and digits only, for comparing names."""
     return "".join(c for c in unicodedata.normalize("NFKC", str(name)).casefold() if c.isalnum())
@@ -27,6 +31,7 @@ class Gw2:
     def __init__(self, store):
         self.store = store
         self.match, self.problem, self.checked, self.roster, self.followed, self.timed = None, "", 0, None, 0, 0
+        self.links = None
         self.lock = asyncio.Lock()
 
     @property
@@ -44,7 +49,7 @@ class Gw2:
                     if r.status in (200, 206):
                         return await r.json(content_type=None)
                     if r.status in (400, 401, 403) and key:
-                        raise Problem("Guild Wars 2 did not accept the key for that. It may be deleted, or missing a permission.")
+                        raise KeyProblem("Guild Wars 2 did not accept the key for that. It may be deleted, or missing a permission.")
                     if r.status == 404:
                         return None
                     raise Problem("The Guild Wars 2 servers are not answering properly right now. It will try again.")
@@ -289,6 +294,32 @@ class Gw2:
             except discord.HTTPException:
                 pass
 
+    async def lock_choice(self, guild, uid):
+        """What the game says about a linked member's choice: (known, right, name of the selected guild)."""
+        cfg, rec = self.store.autos(guild.id)["lock"], self.links.box(guild.id).get(uid) if self.links else None
+        if not rec or not cfg["target"] or "wvw" not in rec["perms"] or rec["bad"]:
+            return False, False, ""
+        try:
+            name, tag = await self.links.guild_name(rec["pick"])
+        except Problem:
+            return False, False, ""
+        want = simple(re.sub(r"\s*\[[^\]]*\]$", "", cfg["target"])) or simple(cfg["target"])
+        return True, bool(name) and want in (simple(name), simple(tag)), f"{name} [{tag}]" if name else ""
+
+    async def lock_auto(self, guild, uid):
+        """Tick linked members off by themselves when the game shows the right choice."""
+        cfg = self.store.autos(guild.id)["lock"]
+        if not cfg["on"] or not self.lock_open():
+            return
+        known, right, _ = await self.lock_choice(guild, uid)
+        r, member = self.lock_round(guild, cfg["target"]), guild.get_member(int(uid))
+        if known and member and right != (uid in r["checks"]):
+            if right:
+                r["checks"][uid] = {"name": member.display_name, "at": int(time.time())}
+            else:
+                del r["checks"][uid]
+            self.store.save_guilds()
+
     async def lock_pressed(self, i, key):
         if key == "0":
             return await i.response.send_message("✅ The button works. This is only an example, so nothing was saved.", ephemeral=True)
@@ -297,6 +328,19 @@ class Gw2:
         if not self.lock_open() or abs(int(key) - r["date"]) > 4 * 86400:
             raise Problem("This reminder is over, the choice is already locked.")
         uid = str(i.user.id)
+        linked = bool(self.links and uid in self.links.box(i.guild.id) and cfg["target"])
+        if linked:  # ask the game instead of trusting a click
+            await i.response.defer()
+            await self.links.recheck(i.guild, uid)
+            known, right, now = await self.lock_choice(i.guild, uid)
+            if known:
+                r["checks"].pop(uid, None)
+                if right:
+                    r["checks"][uid] = {"name": i.user.display_name, "at": int(time.time())}
+                self.store.save_guilds()
+                await i.edit_original_response(embed=self.lock_embed(cfg, r, (r["last"] or {}).get("title", "Check your WvW guild")))
+                return await i.followup.send(f"✅ The game confirms it: you have **{now}** selected. You are on the list." if right else
+                                             f"⚠️ The game says you have **{now or 'no guild'}** selected, not **{cfg['target']}**. Change it in the WvW window, then press the button again. The game can need about 5 minutes to show a change.", ephemeral=True)
         if uid in r["checks"]:
             del r["checks"][uid]
             text = "Your check is removed. Press the button again once you have the right guild."
@@ -304,7 +348,7 @@ class Gw2:
             r["checks"][uid] = {"name": i.user.display_name, "at": int(time.time())}
             text = "✅ Thank you, you are on the list. Pressed by mistake? Press it again."
         self.store.save_guilds()
-        await i.response.edit_message(embed=self.lock_embed(cfg, r, (r["last"] or {}).get("title", "Check your WvW guild")))
+        await (i.edit_original_response if linked else i.response.edit_message)(embed=self.lock_embed(cfg, r, (r["last"] or {}).get("title", "Check your WvW guild")))
         await i.followup.send(text, ephemeral=True)
 
     async def lock_tick(self, guild, autos, now):

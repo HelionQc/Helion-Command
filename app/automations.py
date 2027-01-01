@@ -166,6 +166,7 @@ class Automations:
                             await self.life.tick(g, dt.datetime.now())
                             if self.gw2:
                                 await self.gw2.tick(g, self.store.autos(g.id), dt.datetime.now())
+                                await self.gw2.links.tick(g)
                                 await self.gw2.lock_tick(g, self.store.autos(g.id), dt.datetime.now())
                             await self.program(g, names)
                             gh = self.store.autos(g.id)["github"]

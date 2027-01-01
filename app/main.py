@@ -7,11 +7,12 @@ from actions import Actions, Actor, Problem, kind_of, number
 from automations import Automations
 from guildlife import GuildLife
 from gw2 import Gw2
+from links import Links
 from bot import Manager, PERMS
 from store import Store
 import updater, words
 
-VERSION, PORT = "0.13", 8420
+VERSION, PORT = "0.14", 8420
 HERE = Path(__file__).resolve().parent
 OWNER = "You (app)"
 STARTED, AGAIN = time.time(), 42  # AGAIN: exit code that means "start me again"
@@ -137,6 +138,10 @@ def check_autos(guild, key, new, old):
                 raise Problem("Give every weekly raid a time.")
             out["weekly"].append({"title": str(w["title"]).strip()[:200] or "Guild raid", "day": number(w["day"], 0, 6, "Day"), "time": w["time"],
                                   "minutes": number(w["minutes"], 15, 720, "Length in minutes"), "note": str(w.get("note") or "").strip()[:1000]})
+    elif key == "accounts":
+        out["remove"], out["code"], out["rules"] = bool(new.get("remove")), bool(new.get("code")), new["rules"]
+        if on and not out["rules"]:
+            raise Problem("Add at least one rule.")
     elif key == "lock":
         out["target"], out["note"] = str(new.get("target") or "").strip()[:100], str(new.get("note") or "").strip()[:600]
         out["role"] = str(new.get("role") or "")
@@ -171,6 +176,7 @@ def check_autos(guild, key, new, old):
 def build(store, actions, manager, port=PORT, gw2=None):
     gw2 = gw2 or Gw2(store)
     actions.gw2 = actions.life.gw2 = gw2
+    links = gw2.links or Links(store, gw2)
     app = web.Application(middlewares=[guard], client_max_size=256 * 1024)
     app["port"], app["used"] = port, [0]
     me = Actor(OWNER)
@@ -193,7 +199,7 @@ def build(store, actions, manager, port=PORT, gw2=None):
                     "channels": [{"id": str(ch.id), "name": ch.name, "kind": kind_of(ch)} for ch in sorted(g.channels, key=lambda x: (getattr(getattr(x, "category", None), "position", -1), x.position)) if kind_of(ch) != "hidden"],
                     "roles": [{"id": str(r.id), "name": r.name, "usable": not r.managed and r < g.me.top_role} for r in reversed(g.roles) if not r.is_default()],
                     "members": [{"id": str(m.id), "name": m.display_name, "user": m.name} for m in sorted(g.members, key=lambda m: m.display_name.lower()) if not m.bot][:5000],
-                    "autos": store.autos(g.id), "life": actions.life.summary(g), "lock": gw2.lock_state(g, store.autos(g.id)["lock"]), "hidden": sum(kind_of(c) == "hidden" for c in g.channels)}
+                    "autos": store.autos(g.id), "life": actions.life.summary(g), "links": links.view(g), "lock": gw2.lock_state(g, store.autos(g.id)["lock"]), "hidden": sum(kind_of(c) == "hidden" for c in g.channels)}
                 out["activity"] = [a for a in store.activity if a["guild"] == str(g.id)][:200]
         return web.json_response(out)
 
@@ -221,8 +227,15 @@ def build(store, actions, manager, port=PORT, gw2=None):
         mine = store.autos(g.id)
         if b["key"] not in mine:
             raise Problem("I don't know that automation.")
-        mine[b["key"]] = check_autos(g, b["key"], b["value"], mine[b["key"]])
+        new = check_autos(g, b["key"], b["value"], mine[b["key"]])
+        if b["key"] == "accounts":
+            new["rules"] = await links.resolve(g, new["rules"])
+        store.autos(g.id)[b["key"]] = new
         store.save()
+        if b["key"] == "accounts":  # new rules count for everyone who is already linked
+            for uid in list(links.box(g.id)):
+                if m := g.get_member(int(uid)):
+                    await links.apply(g, m)
         return web.json_response({"ok": True})
 
     async def gw2_set(req):

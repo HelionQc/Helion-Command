@@ -39,6 +39,8 @@ SPECS = {
     "cancel_raid": ("manage_events", True, "Cancel the raid {name}"),
     "forget_raid": ("manage_events", True, "Remove {name} from the attendance list"),
     "sample_card": ("manage_guild", False, "Post an example recruit card in {channel}"),
+    "post_link": ("manage_guild", False, "Post the link button in {channel}"),
+    "unlink": ("manage_roles", True, "Unlink the Guild Wars 2 account of {member} and delete the key"),
     "lock_now": ("manage_guild", True, "Post the guild lock reminder in {channel} now and ping people"),
     "lock_sample": ("manage_guild", False, "Post an example guild lock reminder in {channel}"),
     "automation": ("manage_guild", False, "Turn {state} the automation {key}"),
@@ -199,6 +201,13 @@ class Actions:
             if not v["raid"] or v["raid"]["state"] != "done":
                 raise Problem("That raid is not in the list anymore.")
             v["name"] = v["raid"]["title"]
+        elif name == "post_link":
+            cfg = self.store.autos(guild.id)["accounts"]
+            if not cfg["on"] or not cfg["channel"]:
+                raise Problem("Switch on Account roles and save a channel first.")
+            v["channel"] = self._channel(guild, cfg["channel"])
+        elif name == "unlink":
+            v["member"] = self._member(guild, p.get("member"), actor, punish=False)
         elif name in ("lock_now", "lock_sample"):
             cfg = self.store.autos(guild.id)["lock"]
             if not cfg["channel"]:
@@ -368,6 +377,12 @@ class Actions:
 
     async def do_sample_card(self, g, v, why):
         await self.life.sample(v["channel"])
+
+    async def do_post_link(self, g, v, why):
+        await self.gw2.links.panel(g, v["channel"])
+
+    async def do_unlink(self, g, v, why):
+        await self.gw2.links.unlink(g, v["member"].id, v["member"])
 
     async def do_lock_now(self, g, v, why):
         await self.gw2.lock_post(g, v["channel"])

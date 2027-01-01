@@ -73,6 +73,7 @@ class Bot(discord.Client):
 
     async def on_member_remove(self, member):
         await self.autos.life.left(member)
+        self.autos.gw2.links.left(member)
 
     async def on_interaction(self, i):
         if i.type is discord.InteractionType.component:
@@ -116,6 +117,22 @@ class Bot(discord.Client):
             n, rows = self.autos.life.board(i.guild)
             text = "\n".join(f"{r['raids']}/{n}  {discord.utils.escape_markdown(r['name'])}" for r in rows[:40])
             await i.response.send_message(f"**Last {n} raids**\n{text}"[:1900] if n else "No raid has been recorded yet.", ephemeral=True)
+
+        async def linking(i, what):
+            try:
+                await self.autos.gw2.links.pressed(i, what)
+            except Problem as e:
+                await i.response.send_message(f"⚠️ {e}", ephemeral=True)
+
+        @tree.command(description="Link your Guild Wars 2 account to get your guild roles")
+        @app_commands.guild_only()
+        async def link(i: discord.Interaction):
+            await linking(i, "start")
+
+        @tree.command(description="Unlink your Guild Wars 2 account and delete your key")
+        @app_commands.guild_only()
+        async def unlink(i: discord.Interaction):
+            await linking(i, "stop")
 
         @tree.command(description="Our WvW matchup right now")
         @app_commands.guild_only()
