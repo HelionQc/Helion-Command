@@ -1,11 +1,7 @@
 {
- "version": "0.9",
+ "version": "0.10",
  "notes": [
-  "New WvW page: the live matchup of your team",
-  "War report: a daily post and a reminder before reset",
-  "Anyone can type /matchup in Discord",
-  "Guild roster check: who is in the guild but not on Discord",
-  "A place for your Guild Wars 2 key"
+  "Follow a guild: use the same WvW team as another guild, and switch when they do"
  ],
  "files": [
   {
@@ -30,13 +26,13 @@
   },
   {
    "path": "gw2.py",
-   "size": 12807,
-   "sha256": "48cfa15ff05b4e17439e5a0291a8114b00e4a7aebd1d9c735eb35ebe780ed5db"
+   "size": 14750,
+   "sha256": "1d00b3e7bb33e5a74a6c24797724efcdc222aa8bd3948b8b349966f69792feb0"
   },
   {
    "path": "main.py",
-   "size": 18732,
-   "sha256": "4382f5913558d2d41cfadc9a95d9d46f1ad4d1a4e1490fa1cc7c6e7d978faee5"
+   "size": 18803,
+   "sha256": "924dde11c738e59c309b58da9bfd187552c3db78e5cee8028041b4ab4be565f2"
   },
   {
    "path": "requirements.txt",
@@ -95,8 +91,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 46946,
-   "sha256": "546d0cf4d2d89bbf43827eb8c6b6cf7829a5beb2b11d722da34f28d33e076d61"
+   "size": 47655,
+   "sha256": "82a86c7b84c2b26a4bfac0218370f4e22bad0994964f5b013a82e04f57e39f36"
   },
   {
    "path": "words.py",

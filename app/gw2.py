@@ -26,13 +26,13 @@ def when(text):
 class Gw2:
     def __init__(self, store):
         self.store = store
-        self.match, self.problem, self.checked, self.roster = None, "", 0, None
+        self.match, self.problem, self.checked, self.roster, self.followed = None, "", 0, None, 0
         self.lock = asyncio.Lock()
 
     @property
     def cfg(self):
         mine = self.store.config.setdefault("gw2", {})
-        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": []}.items():
+        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "follow": None}.items():
             mine.setdefault(k, v)
         return mine
 
@@ -72,7 +72,7 @@ class Gw2:
                 led.append({"id": gid, "name": f"{g['name']} [{g['tag']}]"})
         team = int((acc.get("wvw") or {}).get("team_id") or 0)
         self.cfg.update(key=key, account=acc["name"], perms=perms, guilds=led, guild=led[0]["id"] if len(led) == 1 else "")
-        if team in TEAMS:
+        if team in TEAMS and not self.cfg["follow"]:
             self.cfg["team"] = team
         self.roster = None
         self.store.save()
@@ -82,7 +82,7 @@ class Gw2:
         if team is not None:
             if int(team) not in TEAMS:
                 raise Problem("Pick your WvW team first.")
-            self.cfg["team"] = int(team)
+            self.cfg.update(team=int(team), follow=None)
             self.match = None
         if guild is not None:
             if guild not in {g["id"] for g in self.cfg["guilds"]}:
@@ -92,6 +92,32 @@ class Gw2:
         if team is not None:
             await self.refresh(True)
 
+    async def team_of(self, gid, regions=("na", "eu")):
+        """Which WvW team a guild is on, from the list the game publishes. Returns (region, team) or (None, 0)."""
+        for region in regions:
+            team = int((await self.get("wvw/guilds/" + region) or {}).get(gid) or 0)
+            if team in TEAMS:
+                return region, team
+        return None, 0
+
+    async def follow(self, name):
+        """Use the same team as another guild, and keep following it."""
+        name = str(name).strip()[:100]
+        if not name:
+            raise Problem("Write the full name of the guild, exactly as in the game.")
+        found = await self.get("guild/search", name=name)
+        if not found:
+            raise Problem(f"No guild is called exactly \"{name}\". Write the full name, not the tag, with any accents.")
+        for gid in found[:5]:
+            region, team = await self.team_of(gid)
+            if team:
+                g = await self.get("guild/" + gid)
+                self.cfg.update(team=team, follow={"id": gid, "name": f"{g['name']} [{g['tag']}]", "region": region})
+                self.match, self.followed = None, time.time()
+                self.store.save()
+                return await self.refresh(True)
+        raise Problem(f"The guild \"{name}\" has no WvW team right now. Check the exact spelling, a similar name can be another guild.")
+
     # ---------- matchup ----------
     async def refresh(self, now=False):
         if not self.cfg["team"] or (not now and time.time() - self.checked < 300):
@@ -99,7 +125,14 @@ class Gw2:
         async with self.lock:
             self.checked = time.time()
             try:
-                if self.cfg["key"] and not now:  # teams are reshuffled every few weeks: follow the account
+                lead = self.cfg["follow"]
+                if lead and time.time() - self.followed > 1800:
+                    self.followed = time.time()
+                    _, team = await self.team_of(lead["id"], (lead["region"],))
+                    if team and team != self.cfg["team"]:
+                        self.cfg["team"] = team
+                        self.store.save()
+                if self.cfg["key"] and not lead and not now:  # teams are reshuffled every few weeks: follow the account
                     acc = await self.get("account", self.cfg["key"], v=SCHEMA)
                     team = int(((acc or {}).get("wvw") or {}).get("team_id") or 0)
                     if team in TEAMS and team != self.cfg["team"]:
@@ -214,6 +247,6 @@ class Gw2:
 
     def view(self):
         c = self.cfg
-        return {"has_key": bool(c["key"]), "account": c["account"], "team": str(c["team"] or ""), "guilds": c["guilds"], "guild": c["guild"],
+        return {"has_key": bool(c["key"]), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
                 "roster_ok": "guilds" in c["perms"], "match": self.match, "problem": self.problem,
                 "teams": [{"id": str(i), "label": ("NA: " if i < 12000 else "EU: ") + n} for i, n in sorted(TEAMS.items(), key=lambda t: (t[0] > 12000, t[1]))]}
