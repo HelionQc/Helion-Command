@@ -1,0 +1,99 @@
+{
+ "version": "0.8",
+ "notes": [
+  "The Activity page no longer redraws itself all the time",
+  "First update through the new button"
+ ],
+ "files": [
+  {
+   "path": "actions.py",
+   "size": 18311,
+   "sha256": "ac25eb597e1315d9b44e0a32bd773f9ce9e704fe0e2977a5f56654141d483149"
+  },
+  {
+   "path": "automations.py",
+   "size": 9305,
+   "sha256": "94f0399b6444107ccc0ba08a77ac877a3d29eb110f3308e56542001fb975c731"
+  },
+  {
+   "path": "bot.py",
+   "size": 9092,
+   "sha256": "61a3d856890b7cb1a7b448122008fe2e0baa2f9df90948543dbb6ec568785bed"
+  },
+  {
+   "path": "guildlife.py",
+   "size": 17966,
+   "sha256": "dea47051e4e4a56022e4a595abcd6fc24abdaf8e129fd172da361354b2b78046"
+  },
+  {
+   "path": "main.py",
+   "size": 17334,
+   "sha256": "27c41f5e368601bf1dd02796c09c03ba6fd375555c415bfe1c25f73a859cc6d1"
+  },
+  {
+   "path": "requirements.txt",
+   "size": 34,
+   "sha256": "a255f20c65a966acb3d95fbc978175624aee9c618f218fcc27cfea00649373a8"
+  },
+  {
+   "path": "store.py",
+   "size": 3125,
+   "sha256": "dd7e3327665949e42c0e4143534377d70d90e2abd9dfe2d0c4c85ca9be6d90b2"
+  },
+  {
+   "path": "updater.py",
+   "size": 6444,
+   "sha256": "3195fb5a3d0649a43ab4a914ab47a99d301037c47226a889540b16043d7cdddd"
+  },
+  {
+   "path": "web/files/alegreya-400.woff2",
+   "size": 24124,
+   "sha256": "3393f6c2eb1ccdb00aa41fe9f427364b2a1b4402cd5ada6980efeeec4cb3a0d0"
+  },
+  {
+   "path": "web/files/alegreya-500.woff2",
+   "size": 24316,
+   "sha256": "3641edd8cc8ab69b47f4a93e56deb03d0351dc142a0ef59b2931708836e1d413"
+  },
+  {
+   "path": "web/files/alegreya-700.woff2",
+   "size": 24348,
+   "sha256": "2c71b1491caeda4f4da959e27b037d4e7df5ca463c002a8764bc3a4713e2dfbf"
+  },
+  {
+   "path": "web/files/alegreya-LICENSE.txt",
+   "size": 4405,
+   "sha256": "0677891e6a143f297350d260ad766ad33bfc18ed5fa4f213acf648d6b597ec1a"
+  },
+  {
+   "path": "web/files/emblem.ico",
+   "size": 137538,
+   "sha256": "3a083bdc8e4718c3d5ca77935ba19a5644bc3abc2340e60db98918cad8019703"
+  },
+  {
+   "path": "web/files/emblem.png",
+   "size": 90117,
+   "sha256": "5d41085d21482ef095b4c231e78753abac51a56670180ac94b6ed185c75757f6"
+  },
+  {
+   "path": "web/files/grenze-LICENSE.txt",
+   "size": 4402,
+   "sha256": "bca29af2c3c9e142d11f523f414902ab8fb9ab8ffa3c34c63b6b72aa4e7d6acc"
+  },
+  {
+   "path": "web/files/grenze.woff2",
+   "size": 43424,
+   "sha256": "9fd02bf40223268f34e6ddd716e494ed11d46b9939313bd5ea240a09e7a13453"
+  },
+  {
+   "path": "web/index.html",
+   "size": 40690,
+   "sha256": "0d2877da085e0e60a3834e0cc086cfd9f872325ebef9f88aa7fa01d609f0353d"
+  },
+  {
+   "path": "words.py",
+   "size": 8306,
+   "sha256": "34e7f0fc0d7afc905c2363699f1aca02aea241cb6177d9f10634f86182447d23"
+  }
+ ]
+}
