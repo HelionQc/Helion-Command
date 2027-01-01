@@ -6,7 +6,7 @@ from actions import Problem
 
 REPO = "HelionQc/Helion-Command"
 BASE = f"https://raw.githubusercontent.com/{REPO}/main/"
-TYPES = {".py", ".html", ".txt", ".png", ".ico", ".woff2"}
+TYPES = {".py", ".html", ".txt", ".png", ".ico", ".woff2", ".webp"}
 APP = Path(__file__).resolve().parent
 DATA = APP.parent / "data"
 

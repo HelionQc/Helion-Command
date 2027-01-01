@@ -1,7 +1,11 @@
 {
- "version": "0.10",
+ "version": "0.11",
  "notes": [
-  "Follow a guild: use the same WvW team as another guild, and switch when they do"
+  "The living emblem: molten light runs through its cracks",
+  "Check for updates is now in the menu, like in your other apps",
+  "Optional: install updates by itself, at a quiet moment",
+  "Open windows refresh themselves after an update",
+  "Your emblem as the icon of the window"
  ],
  "files": [
   {
@@ -31,8 +35,8 @@
   },
   {
    "path": "main.py",
-   "size": 18803,
-   "sha256": "924dde11c738e59c309b58da9bfd187552c3db78e5cee8028041b4ab4be565f2"
+   "size": 21028,
+   "sha256": "a9285b4d1957e5a628ef2c900302bd5a78eba4da0fcc0d8ca152f4b3f673369c"
   },
   {
    "path": "requirements.txt",
@@ -46,8 +50,8 @@
   },
   {
    "path": "updater.py",
-   "size": 6444,
-   "sha256": "3195fb5a3d0649a43ab4a914ab47a99d301037c47226a889540b16043d7cdddd"
+   "size": 6453,
+   "sha256": "d975545077453c5c7e0b21019a77a931f8b9a32146422f86f2968240c1bd856d"
   },
   {
    "path": "web/files/alegreya-400.woff2",
@@ -68,6 +72,21 @@
    "path": "web/files/alegreya-LICENSE.txt",
    "size": 4405,
    "sha256": "0677891e6a143f297350d260ad766ad33bfc18ed5fa4f213acf648d6b597ec1a"
+  },
+  {
+   "path": "web/files/emblem-192.png",
+   "size": 54849,
+   "sha256": "f26bd31ce62be89442357568f2cd52780c58742251fe97478958e6e1e58de9df"
+  },
+  {
+   "path": "web/files/emblem-48.png",
+   "size": 4598,
+   "sha256": "a7cb22bc6da2c5852a78831b9cddff78176c79b9f30b210ce5c0ae0878104a5a"
+  },
+  {
+   "path": "web/files/emblem-live.txt",
+   "size": 1752868,
+   "sha256": "ae8212d526902c9a2f36a895af74ac509c809f3858915ad1c478a78c5a260627"
   },
   {
    "path": "web/files/emblem.ico",
@@ -91,8 +110,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 47655,
-   "sha256": "82a86c7b84c2b26a4bfac0218370f4e22bad0994964f5b013a82e04f57e39f36"
+   "size": 51702,
+   "sha256": "3d12b9782ea7fe15e98911b502409239f9ee63818a45fff416a31e00939f3524"
   },
   {
    "path": "words.py",

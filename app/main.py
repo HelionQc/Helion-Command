@@ -11,7 +11,7 @@ from bot import Manager, PERMS
 from store import Store
 import updater, words
 
-VERSION, PORT = "0.10", 8420
+VERSION, PORT = "0.11", 8420
 HERE = Path(__file__).resolve().parent
 OWNER = "You (app)"
 STARTED, AGAIN = time.time(), 42  # AGAIN: exit code that means "start me again"
@@ -28,6 +28,8 @@ async def guard(req, handler):
     if req.method != "GET" and req.headers.get("X-Panel") != "1":
         return web.Response(status=403, text="Not allowed")
     try:
+        if req.method == "POST" and not req.path.startswith("/api/update/check"):
+            req.app["used"][0] = time.time()
         r = await handler(req)
     except Problem as e:
         r = web.json_response({"error": str(e)}, status=400)
@@ -160,7 +162,7 @@ def check_autos(guild, key, new, old):
 def build(store, actions, manager, port=PORT, gw2=None):
     gw2 = gw2 or Gw2(store)
     app = web.Application(middlewares=[guard], client_max_size=256 * 1024)
-    app["port"] = port
+    app["port"], app["used"] = port, [0]
     me = Actor(OWNER)
 
     async def page(req):
@@ -168,7 +170,7 @@ def build(store, actions, manager, port=PORT, gw2=None):
 
     async def state(req):
         c, online = manager.client, manager.status == "online"
-        out = {"app": "helion-command", "version": VERSION, "started": STARTED, "update": app["updater"].view(), "gw2": gw2.view(), "startup": startup(), "status": manager.status, "problem": manager.problem, "guilds": [], "guild": None}
+        out = {"app": "helion-command", "version": VERSION, "started": STARTED, "update": {**app["updater"].view(), "auto": bool(store.config.get("auto_update"))}, "gw2": gw2.view(), "startup": startup(), "status": manager.status, "problem": manager.problem, "guilds": [], "guild": None}
         if online:
             out["bot"] = c.user.name
             out["invite"] = discord.utils.oauth_url(c.user.id, permissions=PERMS, scopes=("bot", "applications.commands"))
@@ -241,16 +243,44 @@ def build(store, actions, manager, port=PORT, gw2=None):
         b = await req.json()
         return web.json_response({"done": await actions.life.stage(manager.guild(b["guild"]), b["id"], b["stage"], me)})
 
+    async def favicon(req):
+        return web.FileResponse(HERE / "web" / "files" / "emblem.ico")
+
+    async def manifest(req):
+        return web.json_response({"name": "Helion Command", "short_name": "Helion Command", "start_url": "/", "display": "standalone", "background_color": "#131011", "theme_color": "#131011",
+                                  "icons": [{"src": f"/files/emblem{n}.png", "sizes": s, "type": "image/png"} for n, s in (("-48", "48x48"), ("-192", "192x192"), ("", "256x256"))]},
+                                 content_type="application/manifest+json")
+
     async def restart(req):
         asyncio.get_running_loop().call_later(0.5, app["restart"].set)
         return web.json_response({"ok": True})
 
     async def check_update(req):
-        return web.json_response(await app["updater"].check())
+        return web.json_response({**await app["updater"].check(), "auto": bool(store.config.get("auto_update"))})
 
     async def install_update(req):
         await app["updater"].install()
         return await restart(req)
+
+    async def auto_update(req):
+        store.config["auto_update"] = bool((await req.json())["on"])
+        store.save()
+        return web.json_response({"ok": True})
+
+    async def update_when_quiet():
+        """Only when the owner switched it on, no raid is running or close, and the app was not used for a while."""
+        now = time.time()
+        busy = any(r["state"] == "live" or (r["state"] == "open" and r["start"] - now < 1800) for b in store.guilds.values() for r in b.get("raids", []))
+        if not store.config.get("auto_update") or busy or now - app["used"][0] < 900:
+            return False
+        if not (await app["updater"].check())["new"] or app["updater"].view()["failed"] == app["updater"].info["version"]:
+            return False
+        await app["updater"].install()
+        store.log("", "Automation", "Installed an update")
+        app["restart"].set()
+        return True
+
+    app["quiet"] = update_when_quiet
 
     async def stop(req):
         app["off"].append(True)
@@ -269,7 +299,7 @@ def build(store, actions, manager, port=PORT, gw2=None):
     app.router.add_static("/files", HERE / "web" / "files")
     app["restart"], app["off"] = asyncio.Event(), []
     app["updater"] = updater.Updater(VERSION)
-    app.add_routes([web.post("/api/gw2", gw2_set), web.post("/api/gw2/roster", gw2_roster), web.post("/api/update/check", check_update), web.post("/api/update/install", install_update), web.post("/api/restart", restart), web.post("/api/stop", stop), web.post("/api/shortcut", shortcut), web.post("/api/startup", with_windows), web.post("/api/recruit", recruit), web.get("/", page), web.get("/api/state", state), web.post("/api/token", token),
+    app.add_routes([web.get("/favicon.ico", favicon), web.get("/manifest.json", manifest), web.post("/api/gw2", gw2_set), web.post("/api/gw2/roster", gw2_roster), web.post("/api/update/auto", auto_update), web.post("/api/update/check", check_update), web.post("/api/update/install", install_update), web.post("/api/restart", restart), web.post("/api/stop", stop), web.post("/api/shortcut", shortcut), web.post("/api/startup", with_windows), web.post("/api/recruit", recruit), web.get("/", page), web.get("/api/state", state), web.post("/api/token", token),
                     web.post("/api/act", act), web.post("/api/auto", auto)])
     return app
 
@@ -299,11 +329,21 @@ async def main():
     if "--quiet" not in sys.argv:
         open_panel()
     asyncio.get_running_loop().call_later(45, updater.healthy)
+
+    async def watch():
+        while True:
+            await asyncio.sleep(1800)
+            try:
+                await app["quiet"]()
+            except Exception as e:  # no internet, or GitHub is busy: try again later
+                print("Automatic update:", e)
+    watching = asyncio.create_task(watch())
     try:
         await app["restart"].wait()
         print("  Turned off from the app." if app["off"] else "  Restarting...")
         return 0 if app["off"] else AGAIN
     finally:
+        watching.cancel()
         await manager.stop()
         await runner.cleanup()
 
