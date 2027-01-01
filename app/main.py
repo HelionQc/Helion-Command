@@ -11,7 +11,7 @@ from bot import Manager, PERMS
 from store import Store
 import updater, words
 
-VERSION, PORT = "0.11", 8420
+VERSION, PORT = "0.12", 8420
 HERE = Path(__file__).resolve().parent
 OWNER = "You (app)"
 STARTED, AGAIN = time.time(), 42  # AGAIN: exit code that means "start me again"

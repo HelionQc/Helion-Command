@@ -1,11 +1,7 @@
 {
- "version": "0.11",
+ "version": "0.12",
  "notes": [
-  "The living emblem: molten light runs through its cracks",
-  "Check for updates is now in the menu, like in your other apps",
-  "Optional: install updates by itself, at a quiet moment",
-  "Open windows refresh themselves after an update",
-  "Your emblem as the icon of the window"
+  "The menu fits in narrow windows"
  ],
  "files": [
   {
@@ -36,7 +32,7 @@
   {
    "path": "main.py",
    "size": 21028,
-   "sha256": "a9285b4d1957e5a628ef2c900302bd5a78eba4da0fcc0d8ca152f4b3f673369c"
+   "sha256": "ed7227178548a75ad9cee3f6b05e32fb9ee2b8af9a187bacae4ac347d9055007"
   },
   {
    "path": "requirements.txt",
@@ -110,8 +106,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 51702,
-   "sha256": "3d12b9782ea7fe15e98911b502409239f9ee63818a45fff416a31e00939f3524"
+   "size": 52059,
+   "sha256": "183d9f565edfc681be48121b1679299d663852e974a862a9061d350a5f89498f"
   },
   {
    "path": "words.py",
