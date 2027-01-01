@@ -1,7 +1,8 @@
 {
- "version": "0.16",
+ "version": "0.17",
  "notes": [
-  "A new icon that is easy to see in the taskbar and the window title"
+  "A new icon that is easy to see in the taskbar and the window title",
+  "The glow in the emblem moves slower"
  ],
  "files": [
   {
@@ -37,7 +38,7 @@
   {
    "path": "main.py",
    "size": 22399,
-   "sha256": "843a2902440a1f3fe2f2961ed42de8f21b05d58995b7d73db3934b6bd6e56270"
+   "sha256": "d88af95b83c55f61a16bfa34d6083fa99ccda471c9306c3bd26180305a641fa4"
   },
   {
    "path": "requirements.txt",
@@ -86,8 +87,8 @@
   },
   {
    "path": "web/files/emblem-live.txt",
-   "size": 1752868,
-   "sha256": "ae8212d526902c9a2f36a895af74ac509c809f3858915ad1c478a78c5a260627"
+   "size": 2627928,
+   "sha256": "bdc429910badf04e7d219d05941fcf903aac37679ee4acd71988ecd5a3a07379"
   },
   {
    "path": "web/files/emblem.ico",
@@ -131,8 +132,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 71823,
-   "sha256": "0d706e9d5495146c14f4c36ec73b2ba70cc5eb2113631cd2eacb9a7415a46998"
+   "size": 71872,
+   "sha256": "1595da1621c3a0a9a0d5ec4637690d350b7a72ed1684904d25199db20de84378"
   },
   {
    "path": "words.py",
