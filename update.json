@@ -1,9 +1,7 @@
 {
- "version": "0.14",
+ "version": "0.15",
  "notes": [
-  "Account roles: members link their Guild Wars 2 account and get their roles by themselves",
-  "The guild lock reminder checks linked members in the game",
-  "The header is now a real fire: burning coals, slow flames and light smoke"
+  "A second look for the header: a volcano with rivers of lava. Swap it in Setup, under Look"
  ],
  "files": [
   {
@@ -39,7 +37,7 @@
   {
    "path": "main.py",
    "size": 22401,
-   "sha256": "0556ea4d2dbea6ef306e24cab6a42ff6020574b28007dc90816443e1641dafa2"
+   "sha256": "d45000ca4e93acb223fe008ab341b254a670bd7384a3e304bb99adb7c5c599de"
   },
   {
    "path": "requirements.txt",
@@ -113,8 +111,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 65410,
-   "sha256": "a03984c28e0f531d044f04c96241ab9000868d23782fe0b12d4988c385263497"
+   "size": 71744,
+   "sha256": "e6e7f262c22a8554006f2f7ffc6dc50c140560f72acfcfade472298c33225516"
   },
   {
    "path": "words.py",

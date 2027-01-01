@@ -77,7 +77,7 @@ const ICON={control:"M5 7l5 5-5 5M12 18h7",guild:"M5 4v17M5 5c5-3 8 3 14 0v9c-6 
 function svg(d,box="0 0 24 24",fill){const e=document.createElementNS("http://www.w3.org/2000/svg","svg"),p=document.createElementNS("http://www.w3.org/2000/svg","path");e.setAttribute("viewBox",box);e.setAttribute("aria-hidden","true");p.setAttribute("d",d);if(fill)p.setAttribute("fill",fill);e.append(p);return e}
 const icon=k=>svg(ICON[k]);
 // The fire: a pile of coals with slow flames and a little smoke. It grows for a moment when the bot does something
-const stone=(()=>{const c=$("#stone");let ease=0,late=0,W=0,H=0,K=1,seed="",off=0,flare=0,prev=0,clock=40,gl=null,prog=null,U={},tex=[],rocks=null,quiet=[0,0];const calm=matchMedia("(prefers-reduced-motion:reduce)");let on=true;try{on=localStorage.getItem("embers")!=="0"}catch{}
+const stone=(()=>{const c=$("#stone");let ease=0,late=0,W=0,H=0,K=1,seed="",off=0,flare=0,prev=0,clock=40,gl=null,prog=null,U={},tex=[],rocks=null,quiet=[0,0];const calm=matchMedia("(prefers-reduced-motion:reduce)");let on=true;let kind="fire",made={};try{on=localStorage.getItem("embers")!=="0";if(localStorage.getItem("scene")==="volcano")kind="volcano"}catch{}
  const moving=()=>on&&!calm.matches,sheet=(w,h)=>{const e=document.createElement("canvas");e.width=w;e.height=h;return e};
  const FRAG=`precision highp float;uniform vec2 size;uniform float t,flare,off;uniform vec2 quiet;uniform sampler2D back,front;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -123,6 +123,71 @@ void main(){vec2 uv=gl_FragCoord.xy/size,p=gl_FragCoord.xy/size.y;p.x+=off;float
  float a=smoothstep(0.,.42,f);col=col*(1.-a*.6)+burn(f*1.12+.04)*a;col+=vec3(.3,.07,.01)*smoothstep(0.,1.,max(big,mid))*.35;
  vec4 r=texture2D(front,vec2(uv.x,1.-uv.y));col=mix(col,r.rgb*(.6+.5*pulse+.35*flare)/max(r.a,.01),r.a);
  gl_FragColor=vec4(pow(min(col,1.),vec3(.94)),1.);}`;
+ const PEAK=`precision highp float;uniform vec2 size;uniform float t,flare,off;uniform vec2 quiet;
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return v;}
+vec3 burn(float v){v=clamp(v,0.,1.3);return vec3(1.12*smoothstep(0.,.5,v),.8*pow(smoothstep(.14,1.2,v),1.5),.36*pow(smoothstep(.6,1.3,v),2.));}
+// how high the mountain stands at a distance d from its middle
+float cone(float d,float top,float wide){return top/(1.+pow(abs(d)/wide,1.45));}
+vec3 mountain(vec3 col,vec2 p,float cx,float top,float wide,float mouth,float s,float k,float near){
+ float d=p.x-cx,rim=top/(1.+pow(mouth/wide,1.45)),rough=(fbm(vec2(p.x*7.+k,k))-.5)*.09*smoothstep(0.,.5,abs(d))+(noise(vec2(p.x*38.,k))-.5)*.012;
+ float h=min(cone(d,top,wide),rim+.02*abs(d)/mouth*step(abs(d),mouth))+rough,beat=.72+.35*noise(vec2(s*.5,k))+.7*flare,aa=1.6/size.y;
+ // smoke column, lit red from the mouth
+ float up=p.y-rim,drift=up*up*.55+.05*sin(s*.25+k)*up,spread=mouth*1.05+max(up,0.)*.72;
+ vec2 sp=vec2((d-drift)/spread,up);float body=fbm(vec2(sp.x*1.5+k,p.y*4.2-s*.42)+.9*fbm(vec2(sp.x*2.2+k,p.y*5.5-s*.3)));
+ float plume=(1.-smoothstep(.35,1.15,abs(sp.x)+(body-.5)*1.1))*smoothstep(-.02,.05,up);
+ vec3 ash=mix(vec3(.6,.15,.035)*beat,vec3(.135,.095,.09),smoothstep(0.,.42,up))*(.35+1.25*smoothstep(.3,.75,body));
+ col=mix(col,ash,plume*.93);
+ // molten fountain: a soft slow jet, no sparks
+ float jet=.17*top*beat*(1.+.5*flare),jy=up/jet,jn=fbm(vec2(d*16.+k,p.y*9.-s*1.3));
+ float j=(1.-abs(d+(jn-.5)*.1*jy)/(mouth*.95*(1.-.55*jy)+.001))*(1.-smoothstep(.5,1.25,jy+(jn-.5)*.9))*step(-.05,up);
+ col+=burn(max(j,0.)*1.25);
+ col+=vec3(1.,.2,.03)*beat*(.3*exp(-length(vec2(d,up)*vec2(1.,1.15))*6.5)+.09*exp(-length(vec2(d,up))*2.2));
+ // rock
+ float in_=smoothstep(-aa,aa,h-p.y);if(in_<=0.)return col;
+ float g=fbm(vec2(d*9.+k,p.y*12.)),ridge=fbm(vec2(d/(.18+rim*1.1-p.y)*2.6+k,p.y*3.)),down=clamp((rim-p.y)/rim,0.,1.);
+ vec3 rock=vec3(.05,.03,.028)*(.35+1.1*g)*(1.+.8*ridge)*near+vec3(.3,.05,.012)*beat*pow(ridge,2.)*exp(-down*2.4)*2.;
+ // broad rivers of lava running down the sides
+ float flow=0.,halo=0.;
+ for(float i=0.;i<4.;i++){float r1=hash(vec2(i,k)),r2=hash(vec2(k,i+3.)),side=(i-1.5)*.62+(r1-.5)*.75,len=i==1.||i==2.?1.3:.35+.55*r2;
+  if(i==floor(mod(k,4.)))len*=.3;
+  float path=side*mouth*.95+side*wide*1.25*pow(down,1.3)+(noise(vec2(down*2.6,i*7.+k))-.5)*.5*down*wide+(noise(vec2(down*8.,i*5.+k))-.5)*.12*down*wide;
+  float w=wide*(.04+.2*down*r2)*(.55+.8*noise(vec2(down*5.,i+k+4.)))*smoothstep(len,len*.55,down)+.0005,e=abs(d-path)/w;
+  flow=max(flow,(1.-smoothstep(.25,1.05,e+(noise(vec2(d*40.,p.y*26.+s*.5))-.5)*.5))*smoothstep(len,len*.7,down));halo=max(halo,exp(-e*.7)*smoothstep(len*1.1,len*.5,down));}
+ float crust=fbm(vec2(d*22.+k,p.y*15.+s*.55)),hot=flow*(.62+.5*smoothstep(.3,.7,crust))*(1.-.3*down)*(.85+.25*beat);
+ rock+=vec3(.5,.085,.014)*halo*.5*beat*(.5+g);rock=mix(rock,burn(hot*1.05),smoothstep(.05,.5,flow));
+ rock+=burn(.9*beat)*smoothstep(.05,0.,rim-p.y)*step(abs(d),mouth*1.02)*.8;
+ return mix(col,rock,in_);}
+void main(){vec2 p=gl_FragCoord.xy/size.y;float s=t,wide=size.x/size.y,q1=quiet.y/size.y;
+ // black sky with slow ash clouds, red near the ground
+ float cl=fbm(vec2(p.x*.9+off+s*.035,p.y*2.1)+.8*fbm(vec2(p.x*1.3-s*.03,p.y*2.6+off)));
+ vec3 col=vec3(.02,.011,.011)+vec3(.3,.05,.014)*exp(-p.y*2.5)*(.5+cl)+mix(vec3(.25,.05,.02),vec3(.085,.06,.06),smoothstep(.25,.95,p.y))*smoothstep(.42,.8,cl)*.85;
+ // far ridge
+ float far=.3+.16*(fbm(vec2(p.x*1.7+off,3.))-.5)+.05*(fbm(vec2(p.x*7.,off))-.5);
+ col=mix(col,vec3(.045,.017,.014)+vec3(.13,.02,.006)*exp(-(far-p.y)*9.),smoothstep(-.006,.006,far-p.y));
+ // the big one stands between the name and the raid box, two small ones far away
+ float cx=clamp(q1+1.02,1.,max(1.,wide-1.25));
+ col=mountain(col,p,min(.52,wide*.1),.5,.27,.05,s*.9,13.,.8);
+ if(wide>6.)col=mountain(col,p,wide-.5,.58,.34,.06,s*.8+20.,30.,.85);
+ col=mountain(col,p,cx,.84,.42,.1,s,7.,1.);
+ // lake of lava: wide molten pools between drifting plates of dark crust
+ float shore=.205+.018*(fbm(vec2(p.x*3.,off))-.5),in_=smoothstep(-.004,.004,shore-p.y);
+ if(in_>0.){float z=1./(.27-min(p.y,shore)),depth=z*.13;vec2 m=vec2((p.x-wide*.5)*(.8+depth)*1.9+s*.05,z*.62+s*.03);
+  vec2 wa=vec2(fbm(m*1.1+s*.03),fbm(m*1.1+5.2-s*.025));float n=noise(m*1.15+wa*1.5)*.62+fbm(m*2.1+wa*1.4)*.38,fine=fbm(m*4.+wa*2.);
+  float melt=smoothstep(.455,.64,n+(fine-.5)*.18),glow=.55+.45*noise(vec2(p.x*1.6,s*.3))+.45*flare;
+  vec3 plate=vec3(.055,.025,.02)*(.4+1.5*fine)+vec3(.42,.065,.01)*smoothstep(.24,.5,n)*(.45+.6*glow);
+  vec3 lava=burn(.34+.6*melt*(.55+.75*fine)*(.72+.45*glow));
+  vec3 lake=mix(plate,lava,melt);lake+=vec3(.5,.14,.03)*smoothstep(.06,0.,shore-p.y)*.55;
+  // the mountain's fire shines back on the lake
+  lake+=vec3(.5,.12,.02)*exp(-abs(p.x-cx)*3.4)*.35*(.6+fine);
+  col=mix(col,lake,in_);}
+ col+=vec3(.42,.075,.014)*exp(-abs(p.y-shore)*13.)*.5*(1.+.4*flare);
+ // dark rocks in front
+ float f1=.062+.1*(fbm(vec2(p.x*3.1+off,8.))-.5)+.05*(fbm(vec2(p.x*13.,off+2.))-.5)+.05*smoothstep(.62,.8,noise(vec2(p.x*1.9,off+4.)));
+ float face=fbm(vec2(p.x*15.,p.y*22.)),rock=smoothstep(-.004,.004,f1-p.y);
+ col=mix(col,vec3(.03,.017,.015)*(.5+1.3*face)+vec3(.55,.1,.018)*smoothstep(.03,0.,f1-p.y)*(.25+.9*face),rock);
+ gl_FragColor=vec4(pow(min(col,1.),vec3(.92)),1.);}`;
  // the coals are drawn once: rough broken rocks with flat faces, dark on top, lit red from the fire below
  function pile(){let n=7;for(const ch of seed)n=(n*31+ch.codePointAt(0))>>>0;const R=()=>{n=(n+0x6D2B79F5)>>>0;let z=n;z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61);return((z^z>>>14)>>>0)/4294967296};
   off=(n%997)/7;const out=[sheet(c.width,c.height),sheet(c.width,c.height)];
@@ -145,16 +210,17 @@ void main(){vec2 uv=gl_FragCoord.xy/size,p=gl_FragCoord.xy/size.y;p.x+=off;float
   return out}
  function start(){gl=c.getContext("webgl",{alpha:false,antialias:false,powerPreference:"low-power"});if(!gl)return;
   const sh=(k,src)=>{const s=gl.createShader(k);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())console.warn(gl.getShaderInfoLog(s));return s};
-  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(prog);gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-  for(const k of["size","t","flare","off","quiet","back","front"])U[k]=gl.getUniformLocation(prog,k);tex=[gl.createTexture(),gl.createTexture()]}
+  const use=src=>{const g=gl.createProgram(),u={};gl.attachShader(g,sh(gl.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));gl.attachShader(g,sh(gl.FRAGMENT_SHADER,src));gl.bindAttribLocation(g,0,"p");gl.linkProgram(g);for(const k of["size","t","flare","off","quiet","back","front"])u[k]=gl.getUniformLocation(g,k);return[g,u]};
+  made={get(k){return this[k]||(this[k]=use(k==="volcano"?PEAK:FRAG))}};
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  tex=[gl.createTexture(),gl.createTexture()]}
  function build(){W=c.clientWidth;H=c.clientHeight;if(!W||!H)return;K=Math.min(devicePixelRatio||1,1.5)*[1,.5][Math.min(1,ease)];c.width=Math.round(W*K);c.height=Math.round(H*K);rocks=pile();
   // the flames stay low behind the guild name, so it is always easy to read
   const o=c.getBoundingClientRect(),n=document.createRange();n.selectNodeContents($("#gname"));const b=n.getBoundingClientRect();quiet=[(b.left-o.left)*K,(Math.max(b.right,b.left+160)-o.left)*K];
   if(gl){gl.viewport(0,0,c.width,c.height);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);rocks.forEach((r,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,r);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)})}paint()}
  function paint(){if(!rocks)return;
   if(!gl){const x=c.getContext("2d");if(!x)return;const g=x.createLinearGradient(0,c.height,0,0);[[0,"#ff7a1e"],[.16,"#d23a0c"],[.3,"#4a1006"],[.7,"#120606"],[1,"#060303"]].forEach(a=>g.addColorStop(...a));x.fillStyle=g;x.fillRect(0,0,c.width,c.height);rocks.forEach(r=>x.drawImage(r,0,0));return}
-  gl.uniform2f(U.size,c.width,c.height);gl.uniform1f(U.t,clock);gl.uniform1f(U.flare,flare);gl.uniform1f(U.off,off);gl.uniform2f(U.quiet,...quiet);gl.uniform1i(U.back,0);gl.uniform1i(U.front,1);gl.drawArrays(gl.TRIANGLES,0,3)}
+  [prog,U]=made.get(kind);gl.useProgram(prog);gl.uniform2f(U.size,c.width,c.height);gl.uniform1f(U.t,clock);gl.uniform1f(U.flare,flare);gl.uniform1f(U.off,off);gl.uniform2f(U.quiet,...quiet);gl.uniform1i(U.back,0);gl.uniform1i(U.front,1);gl.drawArrays(gl.TRIANGLES,0,3)}
  function step(t){requestAnimationFrame(step);if(!gl||document.hidden||t-prev<30||!moving()||scrollY>260)return;if(ease>1)return;const gone=t-prev,d=Math.min(.1,gone/1000);prev=t;
   // on a computer that cannot keep up, draw it smaller, then leave it still
   late=gone>110&&gone<3000?late+1:Math.max(0,late-.5);if(late>12){late=0;ease++;if(ease<2)build();return}
@@ -162,7 +228,7 @@ void main(){vec2 uv=gl_FragCoord.xy/size,p=gl_FragCoord.xy/size.y;p.x+=off;float
  const PACE=.45;
  c.addEventListener("webglcontextlost",e=>e.preventDefault());c.addEventListener("webglcontextrestored",()=>{start();build()});
  start();new ResizeObserver(build).observe(c);document.fonts?.ready.then(build);requestAnimationFrame(step);
- return{at(t,f){clock=t;flare=f;paint()},still:()=>!moving(),name(n){if(n!==seed){seed=n;build()}},flare(){if(!moving())return;flare=.9;const e=$("#emblem");e.classList.add("hot");setTimeout(()=>e.classList.remove("hot"),350)},get on(){return on},set on(v){on=v;try{localStorage.setItem("embers",v?"1":"0")}catch{}paint();emblem()}}})();
+ return{at(t,f){clock=t;flare=f;paint()},still:()=>!moving(),name(n){if(n!==seed){seed=n;build()}},flare(){if(!moving())return;flare=.9;const e=$("#emblem");e.classList.add("hot");setTimeout(()=>e.classList.remove("hot"),350)},get kind(){return kind},set kind(v){kind=v;try{localStorage.setItem("scene",v)}catch{}paint()},get on(){return on},set on(v){on=v;try{localStorage.setItem("embers",v?"1":"0")}catch{}paint();emblem()}}})();
 // The living emblem: molten light runs through its cracks. Still picture when motion is off.
 let liveSrc="";
 async function emblem(){const e=$("#emblem");if(stone.still()){e.className="";e.src="/files/emblem.png";return}try{if(!liveSrc){const r=await fetch("/files/emblem-live.txt");if(!r.ok)return;liveSrc="data:image/webp;base64,"+(await r.text()).trim()}const t=new Image();t.src=liveSrc;await t.decode();if(!stone.still()){e.src=liveSrc;e.className="live"}}catch{}}
@@ -296,7 +362,7 @@ function upButton(){const b=$("#upnow"),n=S.update?.new;if(!b)return;b.className
 function toast(t,bad){let e=$("#toast");if(!e){e=h("div",{id:"toast",role:"status"});document.body.append(e)}e.textContent=t;e.className=bad?"bad":"";e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,6000)}
 function askUpdate(){const u=S.update,was=S.started;$("#ask")?.remove();const st=h("p",{role:"status",style:"margin:14px 0 0"},"Takes a few seconds. Your settings, raids and token stay as they are."),no=h("button",{class:"btn",onclick:()=>x.close()},"Later"),go=h("button",{class:"btn main",onclick:async()=>{go.disabled=no.disabled=true;st.textContent="Downloading…";try{await api("/api/update/install",{})}catch(e){st.textContent=e.message;go.disabled=no.disabled=false;return}st.textContent="Installed. Restarting the bot…";comeBack(st,was)}},"Update now");
  const x=h("dialog",{id:"ask",onclose:()=>x.remove()},h("h2",{},"Update to "+u.new),h("ul",{},u.notes.map(n=>h("li",{},n))),h("div",{class:"row"},go,no),st);document.body.append(x);x.showModal();go.focus()}
-const CHANGES=[["0.14",["Account roles: members link their Guild Wars 2 account and get their roles by themselves","The guild lock reminder checks linked members in the game","The header is now a real fire: burning coals, slow flames and light smoke"]],["0.13",["Guild lock reminder: check your WvW guild before the game locks it, with a button to confirm","The header burns: flames, flowing lava and more sparks"]],["0.12",["The menu fits in narrow windows"]],["0.11",["The living emblem: molten light runs through its cracks","Check for updates is in the menu, and can install by itself if you want","Open windows refresh themselves after an update","The emblem is the icon of the window"]],["0.10",["Follow a guild's WvW team"]],["0.9",["WvW page with the live matchup, war report and /matchup","Guild roster check"]],["0.8",["The Activity page no longer flickers"]],["0.7",["Updates from GitHub"]],["0.6",["Your emblem and a desktop icon"]],["0.5",["The bot runs without the black window"]],["0.4",["The molten stone look"]],["0.3",["Restart button, live voice list, example recruit card"]],["0.2",["Raid sign-ups, attendance and recruit tracker"]],["0.1",["First version"]]];
+const CHANGES=[["0.15",["A second look for the header: a volcano with rivers of lava. Swap it in Setup, under Look"]],["0.14",["Account roles: members link their Guild Wars 2 account and get their roles by themselves","The guild lock reminder checks linked members in the game","The header is now a real fire: burning coals, slow flames and light smoke"]],["0.13",["Guild lock reminder: check your WvW guild before the game locks it, with a button to confirm","The header burns: flames, flowing lava and more sparks"]],["0.12",["The menu fits in narrow windows"]],["0.11",["The living emblem: molten light runs through its cracks","Check for updates is in the menu, and can install by itself if you want","Open windows refresh themselves after an update","The emblem is the icon of the window"]],["0.10",["Follow a guild's WvW team"]],["0.9",["WvW page with the live matchup, war report and /matchup","Guild roster check"]],["0.8",["The Activity page no longer flickers"]],["0.7",["Updates from GitHub"]],["0.6",["Your emblem and a desktop icon"]],["0.5",["The bot runs without the black window"]],["0.4",["The molten stone look"]],["0.3",["Restart button, live voice list, example recruit card"]],["0.2",["Raid sign-ups, attendance and recruit tracker"]],["0.1",["First version"]]];
 function updates(){const a=tick("Install updates by itself",S.update?.auto),box=h("div",{class:"result",hidden:true,role:"status"});a.i.onchange=async()=>{try{await api("/api/update/auto",{on:a.i.checked});show(box,a.i.checked?"On. New versions install themselves at a quiet moment.":"Off. Nothing is installed until you press the button.","ok")}catch(e){a.i.checked=!a.i.checked;show(box,e.message,"bad")}};
  if(S.update?.failed)show(box,`Version ${S.update.failed} did not start, so your old version was put back. Everything still works.`,"bad");
  return h("div",{class:"card"+(S.update?.new?" lit":""),id:"updates"},h("h3",{style:"margin-bottom:8px"},"Updates"),h("p",{},`You have version ${S.version}. `+(S.update?.new?`Version ${S.update.new} is available.`:"Your settings and token always stay.")),h("button",{class:"btn"+(S.update?.new?" main":""),onclick:lookForUpdate},S.update?.new?"Update to "+S.update.new:"Check for updates"),a.el,h("p",{style:"margin:0"},"It never does this during a raid or while you are using the app."),box,
@@ -307,7 +373,7 @@ function setup(){const t=h("input",{type:"password",autocomplete:"off",placehold
  h("div",{class:"card"},h("h3",{style:"margin-bottom:12px"},"1. Create the bot"),h("ol",{},h("li",{},"Open the ",link("https://discord.com/developers/applications","Discord Developer Portal")," and sign in."),h("li",{},"Press New Application, give it a name, and create it."),h("li",{},"Open the Bot page on the left. Turn on Server Members Intent and Message Content Intent, then Save Changes."),h("li",{},"Still on the Bot page, press Reset Token, then Copy.")),
  h("h3",{style:"margin-bottom:8px"},"2. Paste the token"),h("p",{},"The token is your bot's password. It stays on this PC, in the data folder. Never send it to anyone, and never paste it in a chat."),h("form",{class:"ask",onsubmit:e=>{e.preventDefault();if(t.value.trim())send(t.value)}},t,h("button",{class:"btn main"},"Save and connect"),has?h("button",{type:"button",class:"btn",onclick:()=>send("")},"Reconnect"):null),box),
  h("div",{class:"card"},h("h3",{style:"margin-bottom:8px"},"3. Invite the bot to your server"),S.invite?h("p",{},link(S.invite,"Invite "+S.bot)," and pick your server. Then, in Server Settings > Roles, drag the bot's role above the members it should manage."):h("p",{},"The invite link appears here once the bot is connected.")),
- (()=>{const e=tick("Living fire in the header and emblem",stone.on);e.i.onchange=()=>{stone.on=e.i.checked};return h("div",{class:"card"},h("h3",{style:"margin-bottom:4px"},"Look"),e.el)})(),
+ (()=>{const e=tick("Animated header and emblem",stone.on);e.i.onchange=()=>{stone.on=e.i.checked};const b=[["fire","Fire and coals"],["volcano","Volcano and lava"]].map(([k,n])=>h("button",{"aria-pressed":String(stone.kind===k),onclick:()=>{stone.kind=k;b.forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k===k)));scrollTo({top:0,behavior:"smooth"})},"data-k":k},n));return h("div",{class:"card"},h("h3",{style:"margin-bottom:10px"},"Look"),h("div",{class:"pick",style:"margin-bottom:10px"},b),e.el)})(),
  updates(),
  h("div",{class:"card"},h("h3",{style:"margin-bottom:8px"},"On and off"),h("p",{},`The bot runs in the background, even when you close this window. It stops when the PC is off or asleep.`),S.startup===null||S.startup===undefined?null:(()=>{const t=tick("Start the bot when I sign in to Windows",S.startup),m=h("div",{class:"result",hidden:true,role:"status"});t.i.onchange=async()=>{try{const d=await api("/api/startup",{on:t.i.checked});show(m,d.on?"It will start with Windows.":"It will no longer start with Windows.","ok")}catch(e){t.i.checked=!t.i.checked;show(m,e.message,"bad")}};const b=h("button",{class:"btn",style:"margin-top:6px",onclick:async()=>{b.disabled=true;try{await api("/api/shortcut",{});show(m,"Done: Helion Command is on your desktop.","ok")}catch(e){show(m,e.message,"bad")}b.disabled=false}},"Put the icon on my desktop");return h("div",{style:"margin-bottom:14px"},t.el,b,m)})(),h("div",{class:"row"},h("button",{class:"btn",onclick:async e=>{const b=e.target,was=S.started;b.disabled=true;b.textContent="Restarting…";try{await api("/api/restart",{})}catch(x){b.textContent=x.message;return}for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,1000));try{if((await api("/api/state")).started!==was)return location.reload()}catch{}}b.textContent="It did not come back. Double-click Start Helion Command."}},"Restart the bot"),h("button",{class:"btn",onclick:async e=>{const b=e.target;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Turn it off? Press again";setTimeout(()=>{if(b.isConnected&&!b.disabled){b.dataset.sure="";b.textContent="Turn the bot off"}},5000);return}b.disabled=true;b.textContent="Turned off";try{await api("/api/stop",{})}catch{}}},"Turn the bot off")))]}
 function draw(){nav();if(!S.guild&&tab!=="setup")tab="setup",nav();$("#view").replaceChildren(...({control,guild,wvw,autos,activity,setup})[tab]().filter(Boolean))}
