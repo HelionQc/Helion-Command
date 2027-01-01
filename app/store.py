@@ -13,6 +13,7 @@ DEFAULT_AUTO = {
     "raids": {"on": False, "channel": "", "voice": "", "report": "", "roles": ["Stability", "Healer", "Strips", "Damage"], "remind": 30,
               "post_hours": 48, "min_minutes": 15, "weekly": [], "posted": []},
     "wvw": {"on": False, "channel": "", "daily": True, "time": "19:00", "reset": 60, "last": "", "warned": 0},
+    "lock": {"on": False, "channel": "", "role": "", "target": "", "note": "", "steps": [168, 72, 24, 8, 2]},
     "recruits": {"on": False, "channel": "", "role": "", "trial_days": 14},
 }
 

@@ -39,6 +39,8 @@ SPECS = {
     "cancel_raid": ("manage_events", True, "Cancel the raid {name}"),
     "forget_raid": ("manage_events", True, "Remove {name} from the attendance list"),
     "sample_card": ("manage_guild", False, "Post an example recruit card in {channel}"),
+    "lock_now": ("manage_guild", True, "Post the guild lock reminder in {channel} now and ping people"),
+    "lock_sample": ("manage_guild", False, "Post an example guild lock reminder in {channel}"),
     "automation": ("manage_guild", False, "Turn {state} the automation {key}"),
 }
 
@@ -197,6 +199,13 @@ class Actions:
             if not v["raid"] or v["raid"]["state"] != "done":
                 raise Problem("That raid is not in the list anymore.")
             v["name"] = v["raid"]["title"]
+        elif name in ("lock_now", "lock_sample"):
+            cfg = self.store.autos(guild.id)["lock"]
+            if not cfg["channel"]:
+                raise Problem("Pick and save the channel first, under Guild lock reminder.")
+            v["channel"] = self._channel(guild, cfg["channel"])
+            if name == "lock_now" and not self.gw2.lock_open():
+                raise Problem("The guild choice is locked right now, or the game has not given the next date yet.")
         elif name == "sample_card":
             if not self.store.autos(guild.id)["recruits"]["channel"]:
                 raise Problem("Pick and save the officer channel first, under Recruit tracker.")
@@ -359,6 +368,12 @@ class Actions:
 
     async def do_sample_card(self, g, v, why):
         await self.life.sample(v["channel"])
+
+    async def do_lock_now(self, g, v, why):
+        await self.gw2.lock_post(g, v["channel"])
+
+    async def do_lock_sample(self, g, v, why):
+        await self.gw2.lock_post(g, v["channel"], sample=True)
 
     async def do_automation(self, g, v, why):
         self.store.autos(g.id)[v["key"]]["on"] = v["on"]

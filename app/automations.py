@@ -158,6 +158,7 @@ class Automations:
                     if client.is_ready():
                         if self.gw2:
                             await self.gw2.refresh()
+                            await self.gw2.refresh_timers()
                         names = await running_programs() if any(self.store.autos(g.id)["program"]["on"] for g in client.guilds) else None
                         commits = {}
                         for g in client.guilds:
@@ -165,6 +166,7 @@ class Automations:
                             await self.life.tick(g, dt.datetime.now())
                             if self.gw2:
                                 await self.gw2.tick(g, self.store.autos(g.id), dt.datetime.now())
+                                await self.gw2.lock_tick(g, self.store.autos(g.id), dt.datetime.now())
                             await self.program(g, names)
                             gh = self.store.autos(g.id)["github"]
                             if ticks % 20 == 0 and gh["on"] and re.fullmatch(r"[\w.-]+/[\w.-]+", gh["repo"]):

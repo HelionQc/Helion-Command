@@ -1,18 +1,21 @@
 {
- "version": "0.12",
+ "version": "0.13",
  "notes": [
+  "New in WvW: guild lock reminder, 1 week, 3 days, 1 day, 8 hours and 2 hours before the game locks the choice",
+  "Members press a button to say they checked, and only the others get pinged again",
+  "The header burns: flames, flowing lava and more sparks",
   "The menu fits in narrow windows"
  ],
  "files": [
   {
    "path": "actions.py",
-   "size": 18311,
-   "sha256": "ac25eb597e1315d9b44e0a32bd773f9ce9e704fe0e2977a5f56654141d483149"
+   "size": 19193,
+   "sha256": "4473381cb476291e8694437f60ec049dd3720cb96287a2d65f7b872ff7c3dde0"
   },
   {
    "path": "automations.py",
-   "size": 9559,
-   "sha256": "6d4b0932d66bf45e04ad86c673dad66209bbd76b130395a6b3b24fab53bc5a23"
+   "size": 9722,
+   "sha256": "97797557f147ad2ee5e0dba5112cfd87ba0048c2733e52a4f2d2939052503f00"
   },
   {
    "path": "bot.py",
@@ -21,18 +24,18 @@
   },
   {
    "path": "guildlife.py",
-   "size": 17966,
-   "sha256": "dea47051e4e4a56022e4a595abcd6fc24abdaf8e129fd172da361354b2b78046"
+   "size": 18051,
+   "sha256": "026cb5f700d92c27418e764835e4b5fcc22619887ed320449441477a42362dba"
   },
   {
    "path": "gw2.py",
-   "size": 14750,
-   "sha256": "1d00b3e7bb33e5a74a6c24797724efcdc222aa8bd3948b8b349966f69792feb0"
+   "size": 23057,
+   "sha256": "1760e768996c6bbee5f18769fc2f4ece41462ea4519370ce7357856a8fbe47b7"
   },
   {
    "path": "main.py",
-   "size": 21028,
-   "sha256": "ed7227178548a75ad9cee3f6b05e32fb9ee2b8af9a187bacae4ac347d9055007"
+   "size": 21725,
+   "sha256": "766ebfde5a64a27554a2dc00c40f573a6b3a8d5a85d9381b8e43c7687f47eaf7"
   },
   {
    "path": "requirements.txt",
@@ -41,8 +44,8 @@
   },
   {
    "path": "store.py",
-   "size": 3236,
-   "sha256": "4396d96ab797f9341e44369789bcb5b3fb59a127c82c858864846dbf834ab88d"
+   "size": 3346,
+   "sha256": "991d57407a99a035789051c92dcfc4b224861fb9fef9be5c3fc9b4d0f9433bcf"
   },
   {
    "path": "updater.py",
@@ -106,13 +109,13 @@
   },
   {
    "path": "web/index.html",
-   "size": 52059,
-   "sha256": "183d9f565edfc681be48121b1679299d663852e974a862a9061d350a5f89498f"
+   "size": 57460,
+   "sha256": "c2061a35ccc612ad2673af40dfbbf52428a1c016823470ab7e9c4d1ecc311445"
   },
   {
    "path": "words.py",
-   "size": 8353,
-   "sha256": "0ff6d97d516c19e33d2632d3bd2d35e03e3879ee760d90e745e961f8e736a66f"
+   "size": 8418,
+   "sha256": "9cd45a2774a17411717a072a09d5512fe124c473f8708f1bdd9fdd67eab9b008"
   }
  ]
 }

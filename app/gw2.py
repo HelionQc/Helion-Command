@@ -26,13 +26,13 @@ def when(text):
 class Gw2:
     def __init__(self, store):
         self.store = store
-        self.match, self.problem, self.checked, self.roster, self.followed = None, "", 0, None, 0
+        self.match, self.problem, self.checked, self.roster, self.followed, self.timed = None, "", 0, None, 0, 0
         self.lock = asyncio.Lock()
 
     @property
     def cfg(self):
         mine = self.store.config.setdefault("gw2", {})
-        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "follow": None}.items():
+        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "follow": None, "timers": {}}.items():
             mine.setdefault(k, v)
         return mine
 
@@ -206,6 +206,147 @@ class Gw2:
                 self.store.log(guild.id, "Automation", f"Posted {what} in #{ch.name}")
             except (discord.HTTPException, Problem):
                 self.store.log(guild.id, "Automation", f"Could not post {what}", ok=False)
+
+    # ---------- guild lock: choose the right WvW guild before the game locks the choice ----------
+    async def refresh_timers(self):
+        if time.time() - self.timed < 1800:
+            return
+        self.timed = time.time()
+        try:
+            lock, team = await asyncio.gather(self.get("wvw/timers/lockout"), self.get("wvw/timers/teamAssignment"))
+            new = {r: {"lock": when(lock[r]), "team": when(team[r])} for r in ("na", "eu")}
+            if new != self.cfg["timers"]:
+                self.cfg["timers"] = new
+                self.store.save()
+        except Problem:
+            pass  # the last known dates are kept
+        except (KeyError, TypeError, ValueError) as e:
+            print("GW2 timer problem:", type(e).__name__, e)
+
+    def lock_dates(self):
+        return self.cfg["timers"].get("eu" if self.cfg["team"] >= 12000 else "na") or {}
+
+    def lock_open(self, now=None):
+        return self.lock_dates().get("lock", 0) > (now or time.time())
+
+    def lock_round(self, guild, target=""):
+        """The confirmations for the coming lock. They start again for a new lock, and when the guild to pick changes."""
+        box = self.store.guilds.setdefault(str(guild.id), {"raids": [], "recruits": {}})
+        r, date = box.get("lock"), self.lock_dates().get("lock", 0)
+        if not r or abs(date - r["date"]) > 4 * 86400:
+            r = box["lock"] = {"date": date, "target": target, "sent": [], "checks": {}, "last": None, "armed": bool(r and r["armed"])}
+        r["date"] = date
+        if simple(target) != simple(r["target"]):
+            r["checks"] = {}
+        r["target"] = target
+        return r
+
+    def lock_people(self, guild, cfg, r):
+        """Members with the chosen role who have not confirmed yet."""
+        role = guild.get_role(int(cfg["role"])) if str(cfg["role"]).isdigit() else None
+        if not role:
+            return None, []
+        return role, [m for m in guild.members if not m.bot and role in getattr(m, "roles", []) and str(m.id) not in r["checks"]]
+
+    def lock_embed(self, cfg, r, title, sample=False):
+        d = self.lock_dates()
+        lock, team = int(d.get("lock") or time.time() + 7 * 86400), int(d.get("team") or time.time() + 11 * 86400)
+        pick = f"Our pick for the next teams: **{discord.utils.escape_markdown(cfg['target'])}**" if cfg["target"] else "Make sure the guild you have selected for WvW is the right one."
+        e = discord.Embed(title=title, color=0xFFB65C, description=f"{pick}\n\nThe game locks the choice <t:{lock}:R>, on <t:{lock}:F>. After that nobody can change it, and the new teams start <t:{team}:F>.\n\n"
+                          "Open the WvW window in the game, look at your guild selection, then press the button below." + (f"\n\n{cfg['note']}" if cfg["note"] else ""))
+        n = len(r["checks"])
+        e.set_footer(text="This is only an example." if sample else f"{n} member{'s' * (n != 1)} confirmed")
+        return e
+
+    def lock_view(self, key):
+        v = discord.ui.View(timeout=None)
+        v.add_item(discord.ui.Button(label="I checked, I have the right guild", emoji="✅", style=discord.ButtonStyle.success, custom_id=f"hc:lock:{key}:ok"))
+        return v
+
+    async def lock_post(self, guild, ch, title="Check your WvW guild", sample=False):
+        cfg = self.store.autos(guild.id)["lock"]
+        r = self.lock_round(guild, cfg["target"])
+        view = self.lock_view(0 if sample else int(r["date"]))
+        role, left = (None, []) if sample else self.lock_people(guild, cfg, r)
+        first = not r["checks"]
+        pings, allow = [], discord.AllowedMentions.none()
+        if role and (first or len(left) > 180):
+            pings, allow = [role.mention], discord.AllowedMentions(roles=[role], users=False, everyone=False)
+        elif left:  # later on, only the people who still have to check
+            pings, allow = [" ".join(m.mention for m in left[i:i + 60]) for i in range(0, len(left), 60)], discord.AllowedMentions(users=True, roles=False, everyone=False)
+        msg = await ch.send(content=pings[0] if pings else None, embed=self.lock_embed(cfg, r, title, sample), view=view, allowed_mentions=allow)
+        view.stop()
+        if sample:
+            return
+        old, r["last"] = r["last"], {"channel": str(ch.id), "message": str(msg.id), "title": title}
+        self.store.save_guilds()
+        for more in pings[1:]:
+            await ch.send(more, allowed_mentions=allow)
+        was = guild.get_channel(int(old["channel"])) if old else None
+        if was:  # only the newest reminder keeps its button
+            try:
+                await was.get_partial_message(int(old["message"])).edit(view=None)
+            except discord.HTTPException:
+                pass
+
+    async def lock_pressed(self, i, key):
+        if key == "0":
+            return await i.response.send_message("✅ The button works. This is only an example, so nothing was saved.", ephemeral=True)
+        cfg = self.store.autos(i.guild.id)["lock"]
+        r = self.lock_round(i.guild, cfg["target"])
+        if not self.lock_open() or abs(int(key) - r["date"]) > 4 * 86400:
+            raise Problem("This reminder is over, the choice is already locked.")
+        uid = str(i.user.id)
+        if uid in r["checks"]:
+            del r["checks"][uid]
+            text = "Your check is removed. Press the button again once you have the right guild."
+        else:
+            r["checks"][uid] = {"name": i.user.display_name, "at": int(time.time())}
+            text = "✅ Thank you, you are on the list. Pressed by mistake? Press it again."
+        self.store.save_guilds()
+        await i.response.edit_message(embed=self.lock_embed(cfg, r, (r["last"] or {}).get("title", "Check your WvW guild")))
+        await i.followup.send(text, ephemeral=True)
+
+    async def lock_tick(self, guild, autos, now):
+        cfg, ts = autos["lock"], now.timestamp()
+        if not self.lock_open(ts):
+            return
+        r = self.lock_round(guild, cfg["target"])
+        if not cfg["on"]:
+            if r["armed"]:
+                r["armed"] = False
+                self.store.save_guilds()
+            return
+        due = [h for h in cfg["steps"] if ts >= r["date"] - h * 3600]
+        if not r["armed"]:  # just switched on: wait for the next moment instead of posting an old one
+            r["armed"], r["sent"] = True, sorted(set(r["sent"]) | set(due))
+            return self.store.save_guilds()
+        if not due or min(due) in r["sent"]:
+            return
+        step = min(due)  # when the PC was off, only the newest missed reminder is posted
+        r["sent"] = sorted(set(r["sent"]) | set(due))
+        self.store.save_guilds()  # before posting, so it can never post twice
+        ch = guild.get_channel(int(cfg["channel"])) if str(cfg["channel"]).isdigit() else None
+        on_time = ts - (r["date"] - step * 3600) < 1800
+        title = {168: "One week left to check your WvW guild", 72: "3 days left to check your WvW guild", 24: "1 day left to check your WvW guild", 8: "8 hours left to check your WvW guild",
+                 2: "Last call: 2 hours left to check your WvW guild"}.get(step) if on_time else None
+        try:
+            if not ch:
+                raise Problem("the channel is gone")
+            await self.lock_post(guild, ch, title or "Check your WvW guild")
+            self.store.log(guild.id, "Automation", f"Posted the guild lock reminder in #{ch.name}")
+        except (discord.HTTPException, Problem):
+            self.store.log(guild.id, "Automation", "Could not post the guild lock reminder. Check my access to that channel.", ok=False)
+
+    def lock_state(self, guild, cfg):
+        d, now = self.lock_dates(), time.time()
+        if not d:
+            return {"lock": 0}
+        r = self.lock_round(guild, cfg["target"])
+        role, left = self.lock_people(guild, cfg, r)
+        coming = [d["lock"] - h * 3600 for h in cfg["steps"] if d["lock"] - h * 3600 > now]
+        return {"lock": d["lock"], "team": d["team"], "open": d["lock"] > now, "next": min(coming) if coming and cfg["on"] else 0, "checked": sorted((c["name"] for c in r["checks"].values()), key=str.lower),
+                "role": role.name if role else "", "left": sorted((m.display_name for m in left), key=str.lower)}
 
     # ---------- roster ----------
     async def load_roster(self):

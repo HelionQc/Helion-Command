@@ -306,6 +306,8 @@ class GuildLife:
                     r["signs"][uid] = {"name": i.user.display_name, "pick": pick}
                 self.store.save_guilds()
                 await i.response.edit_message(embed=self.raid_embed(r))
+            elif what == "lock":
+                await self.gw2.lock_pressed(i, key)
             elif what == "rec" and key == "0":
                 await i.response.send_message("✅ The button works. This card is only an example, so nothing was changed.", ephemeral=True)
             elif what == "rec":
