@@ -19,8 +19,8 @@ async def running_programs():
 
 
 class Automations:
-    def __init__(self, store, actions, life):
-        self.store, self.actions, self.life = store, actions, life
+    def __init__(self, store, actions, life, gw2=None):
+        self.store, self.actions, self.life, self.gw2 = store, actions, life, gw2
         self.recent = defaultdict(deque)
         self.state = {}      # guild -> confirmed on/off of the watched program
         self.maybe = {}
@@ -156,11 +156,15 @@ class Automations:
             while True:
                 try:
                     if client.is_ready():
+                        if self.gw2:
+                            await self.gw2.refresh()
                         names = await running_programs() if any(self.store.autos(g.id)["program"]["on"] for g in client.guilds) else None
                         commits = {}
                         for g in client.guilds:
                             await self.posts(g, dt.datetime.now())
                             await self.life.tick(g, dt.datetime.now())
+                            if self.gw2:
+                                await self.gw2.tick(g, self.store.autos(g.id), dt.datetime.now())
                             await self.program(g, names)
                             gh = self.store.autos(g.id)["github"]
                             if ticks % 20 == 0 and gh["on"] and re.fullmatch(r"[\w.-]+/[\w.-]+", gh["repo"]):

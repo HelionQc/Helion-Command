@@ -6,11 +6,12 @@ import discord
 from actions import Actions, Actor, Problem, kind_of, number
 from automations import Automations
 from guildlife import GuildLife
+from gw2 import Gw2
 from bot import Manager, PERMS
 from store import Store
 import updater, words
 
-VERSION, PORT = "0.8", 8420
+VERSION, PORT = "0.9", 8420
 HERE = Path(__file__).resolve().parent
 OWNER = "You (app)"
 STARTED, AGAIN = time.time(), 42  # AGAIN: exit code that means "start me again"
@@ -134,6 +135,11 @@ def check_autos(guild, key, new, old):
                 raise Problem("Give every weekly raid a time.")
             out["weekly"].append({"title": str(w["title"]).strip()[:200] or "Guild raid", "day": number(w["day"], 0, 6, "Day"), "time": w["time"],
                                   "minutes": number(w["minutes"], 15, 720, "Length in minutes"), "note": str(w.get("note") or "").strip()[:1000]})
+    elif key == "wvw":
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(new["time"])):
+            raise Problem("Pick a time for the daily report.")
+        out["daily"], out["time"] = bool(new["daily"]), new["time"]
+        out["reset"] = number(new["reset"], 0, 1440, "Minutes before reset")
     elif key == "recruits":
         out["trial_days"] = number(new["trial_days"], 1, 365, "Trial days")
         out["role"] = str(new.get("role") or "")
@@ -151,7 +157,8 @@ def check_autos(guild, key, new, old):
     return out
 
 
-def build(store, actions, manager, port=PORT):
+def build(store, actions, manager, port=PORT, gw2=None):
+    gw2 = gw2 or Gw2(store)
     app = web.Application(middlewares=[guard], client_max_size=256 * 1024)
     app["port"] = port
     me = Actor(OWNER)
@@ -161,7 +168,7 @@ def build(store, actions, manager, port=PORT):
 
     async def state(req):
         c, online = manager.client, manager.status == "online"
-        out = {"app": "helion-command", "version": VERSION, "started": STARTED, "update": app["updater"].view(), "startup": startup(), "status": manager.status, "problem": manager.problem, "guilds": [], "guild": None}
+        out = {"app": "helion-command", "version": VERSION, "started": STARTED, "update": app["updater"].view(), "gw2": gw2.view(), "startup": startup(), "status": manager.status, "problem": manager.problem, "guilds": [], "guild": None}
         if online:
             out["bot"] = c.user.name
             out["invite"] = discord.utils.oauth_url(c.user.id, permissions=PERMS, scopes=("bot", "applications.commands"))
@@ -206,6 +213,28 @@ def build(store, actions, manager, port=PORT):
         store.save()
         return web.json_response({"ok": True})
 
+    async def gw2_set(req):
+        b = await req.json()
+        if "key" in b:
+            await gw2.set_key(str(b["key"]))
+        else:
+            await gw2.choose(b.get("team"), b.get("guild"))
+        return web.json_response(gw2.view())
+
+    async def gw2_roster(req):
+        b = await req.json()
+        g = manager.guild(b["guild"])
+        box = actions.life.box(g.id)
+        links = box.setdefault("links", {})
+        if b.get("link"):
+            if not any(r["name"] == b["link"] for r in (gw2.roster or {}).get("members", [])) or not (str(b["member"]).isdigit() and g.get_member(int(b["member"]))):
+                raise Problem("Pick the member from the list.")
+            links[b["link"]] = str(b["member"])
+            store.save_guilds()
+        if b.get("load"):
+            await gw2.load_roster()
+        return web.json_response({"roster": gw2.compare(g, links, b.get("role") or "")})
+
     async def recruit(req):
         b = await req.json()
         return web.json_response({"done": await actions.life.stage(manager.guild(b["guild"]), b["id"], b["stage"], me)})
@@ -238,7 +267,7 @@ def build(store, actions, manager, port=PORT):
     app.router.add_static("/files", HERE / "web" / "files")
     app["restart"], app["off"] = asyncio.Event(), []
     app["updater"] = updater.Updater(VERSION)
-    app.add_routes([web.post("/api/update/check", check_update), web.post("/api/update/install", install_update), web.post("/api/restart", restart), web.post("/api/stop", stop), web.post("/api/shortcut", shortcut), web.post("/api/startup", with_windows), web.post("/api/recruit", recruit), web.get("/", page), web.get("/api/state", state), web.post("/api/token", token),
+    app.add_routes([web.post("/api/gw2", gw2_set), web.post("/api/gw2/roster", gw2_roster), web.post("/api/update/check", check_update), web.post("/api/update/install", install_update), web.post("/api/restart", restart), web.post("/api/stop", stop), web.post("/api/shortcut", shortcut), web.post("/api/startup", with_windows), web.post("/api/recruit", recruit), web.get("/", page), web.get("/api/state", state), web.post("/api/token", token),
                     web.post("/api/act", act), web.post("/api/auto", auto)])
     return app
 
@@ -257,9 +286,9 @@ async def main():
     store = Store(HERE.parent / "data")
     store.keep_copy(VERSION)
     actions = Actions(store)
-    life = GuildLife(store, actions)
-    manager = Manager(store, actions, Automations(store, actions, life))
-    app = build(store, actions, manager)
+    life, gw2 = GuildLife(store, actions), Gw2(store)
+    manager = Manager(store, actions, Automations(store, actions, life, gw2))
+    app = build(store, actions, manager, gw2=gw2)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", PORT).start()

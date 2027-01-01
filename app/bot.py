@@ -117,6 +117,14 @@ class Bot(discord.Client):
             text = "\n".join(f"{r['raids']}/{n}  {discord.utils.escape_markdown(r['name'])}" for r in rows[:40])
             await i.response.send_message(f"**Last {n} raids**\n{text}"[:1900] if n else "No raid has been recorded yet.", ephemeral=True)
 
+        @tree.command(description="Our WvW matchup right now")
+        @app_commands.guild_only()
+        async def matchup(i: discord.Interaction):
+            try:
+                await i.response.send_message(embed=self.autos.gw2.embed(), ephemeral=True)
+            except Problem as e:
+                await i.response.send_message(f"⚠️ {e}", ephemeral=True)
+
         @tree.command(description="Time out a member")
         @app_commands.guild_only()
         @need(moderate_members=True)

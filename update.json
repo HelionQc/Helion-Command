@@ -1,8 +1,11 @@
 {
- "version": "0.8",
+ "version": "0.9",
  "notes": [
-  "The Activity page no longer redraws itself all the time",
-  "First update through the new button"
+  "New WvW page: the live matchup of your team",
+  "War report: a daily post and a reminder before reset",
+  "Anyone can type /matchup in Discord",
+  "Guild roster check: who is in the guild but not on Discord",
+  "A place for your Guild Wars 2 key"
  ],
  "files": [
   {
@@ -12,13 +15,13 @@
   },
   {
    "path": "automations.py",
-   "size": 9305,
-   "sha256": "94f0399b6444107ccc0ba08a77ac877a3d29eb110f3308e56542001fb975c731"
+   "size": 9559,
+   "sha256": "6d4b0932d66bf45e04ad86c673dad66209bbd76b130395a6b3b24fab53bc5a23"
   },
   {
    "path": "bot.py",
-   "size": 9092,
-   "sha256": "61a3d856890b7cb1a7b448122008fe2e0baa2f9df90948543dbb6ec568785bed"
+   "size": 9461,
+   "sha256": "54ec6975455273205550a72a70576c022d5f0e3f01926dc01c7557696c00f7ed"
   },
   {
    "path": "guildlife.py",
@@ -26,9 +29,14 @@
    "sha256": "dea47051e4e4a56022e4a595abcd6fc24abdaf8e129fd172da361354b2b78046"
   },
   {
+   "path": "gw2.py",
+   "size": 12807,
+   "sha256": "48cfa15ff05b4e17439e5a0291a8114b00e4a7aebd1d9c735eb35ebe780ed5db"
+  },
+  {
    "path": "main.py",
-   "size": 17334,
-   "sha256": "27c41f5e368601bf1dd02796c09c03ba6fd375555c415bfe1c25f73a859cc6d1"
+   "size": 18732,
+   "sha256": "4382f5913558d2d41cfadc9a95d9d46f1ad4d1a4e1490fa1cc7c6e7d978faee5"
   },
   {
    "path": "requirements.txt",
@@ -37,8 +45,8 @@
   },
   {
    "path": "store.py",
-   "size": 3125,
-   "sha256": "dd7e3327665949e42c0e4143534377d70d90e2abd9dfe2d0c4c85ca9be6d90b2"
+   "size": 3236,
+   "sha256": "4396d96ab797f9341e44369789bcb5b3fb59a127c82c858864846dbf834ab88d"
   },
   {
    "path": "updater.py",
@@ -87,13 +95,13 @@
   },
   {
    "path": "web/index.html",
-   "size": 40690,
-   "sha256": "0d2877da085e0e60a3834e0cc086cfd9f872325ebef9f88aa7fa01d609f0353d"
+   "size": 46946,
+   "sha256": "546d0cf4d2d89bbf43827eb8c6b6cf7829a5beb2b11d722da34f28d33e076d61"
   },
   {
    "path": "words.py",
-   "size": 8306,
-   "sha256": "34e7f0fc0d7afc905c2363699f1aca02aea241cb6177d9f10634f86182447d23"
+   "size": 8353,
+   "sha256": "0ff6d97d516c19e33d2632d3bd2d35e03e3879ee760d90e745e961f8e736a66f"
   }
  ]
 }

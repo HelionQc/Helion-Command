@@ -5,7 +5,7 @@ from actions import Problem, kind_of, plain
 AUTO_NAMES = {"welcome": "welcome", "auto role": "autorole", "autorole": "autorole", "spam filter": "spam", "spam": "spam",
               "scheduled posts": "schedule", "schedule": "schedule", "server alert": "program", "palworld alert": "program",
               "github alert": "github", "github": "github", "mod log": "log", "log": "log",
-              "raids": "raids", "raid nights": "raids", "recruits": "recruits", "recruit tracker": "recruits"}
+              "raids": "raids", "raid nights": "raids", "recruits": "recruits", "recruit tracker": "recruits", "war report": "wvw", "wvw": "wvw"}
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 UNIT = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
@@ -145,6 +145,6 @@ def parse(guild, text):
     if x := m(r"turn (on|off) (?:the )?(.+)"):
         key = AUTO_NAMES.get(x[2].lower())
         if not key:
-            raise Problem("Automations are: welcome, auto role, spam filter, scheduled posts, server alert, github alert, mod log, raids, recruits.")
+            raise Problem("Automations are: welcome, auto role, spam filter, scheduled posts, server alert, github alert, mod log, raids, recruits, war report.")
         return "automation", {"key": key, "on": x[1].lower() == "on"}
     raise Problem("I don't know that sentence yet. Press \"What can I type?\" for examples.")
