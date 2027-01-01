@@ -1,7 +1,7 @@
 {
- "version": "0.15",
+ "version": "0.16",
  "notes": [
-  "A second look for the header: a volcano with rivers of lava. Swap it in Setup, under Look"
+  "A new icon that is easy to see in the taskbar and the window title"
  ],
  "files": [
   {
@@ -36,8 +36,8 @@
   },
   {
    "path": "main.py",
-   "size": 22401,
-   "sha256": "d45000ca4e93acb223fe008ab341b254a670bd7384a3e304bb99adb7c5c599de"
+   "size": 22399,
+   "sha256": "843a2902440a1f3fe2f2961ed42de8f21b05d58995b7d73db3934b6bd6e56270"
   },
   {
    "path": "requirements.txt",
@@ -110,9 +110,29 @@
    "sha256": "9fd02bf40223268f34e6ddd716e494ed11d46b9939313bd5ea240a09e7a13453"
   },
   {
+   "path": "web/files/icon-192.png",
+   "size": 28284,
+   "sha256": "af7d867479eec84762c11806472bb8e80600da9481c2920b45bc6a0561b78a07"
+  },
+  {
+   "path": "web/files/icon-256.png",
+   "size": 39756,
+   "sha256": "50566458392fedeea47e5fc5a5e1daa5a5d49d99ed1d5addad29c0ffa074208b"
+  },
+  {
+   "path": "web/files/icon-48.png",
+   "size": 5006,
+   "sha256": "c54828dfd9533b21fbf3976fd8e51c6b5f6b20fd287b2cfe1cdbfcdde342e4cf"
+  },
+  {
+   "path": "web/files/icon.ico",
+   "size": 89593,
+   "sha256": "082f3bc9177aa15db72af6817e35ff73f9cf6925d568d209505ab739d63b2c74"
+  },
+  {
    "path": "web/index.html",
-   "size": 71744,
-   "sha256": "e6e7f262c22a8554006f2f7ffc6dc50c140560f72acfcfade472298c33225516"
+   "size": 71823,
+   "sha256": "0d706e9d5495146c14f4c36ec73b2ba70cc5eb2113631cd2eacb9a7415a46998"
   },
   {
    "path": "words.py",

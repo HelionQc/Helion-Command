@@ -12,7 +12,7 @@ from bot import Manager, PERMS
 from store import Store
 import updater, words
 
-VERSION, PORT = "0.15", 8420
+VERSION, PORT = "0.16", 8420
 HERE = Path(__file__).resolve().parent
 OWNER = "You (app)"
 STARTED, AGAIN = time.time(), 42  # AGAIN: exit code that means "start me again"
@@ -70,7 +70,7 @@ def desktop_icon():
               "$s.TargetPath=$env:HC_EXE; $s.Arguments=$env:HC_ARGS; $s.WorkingDirectory=$env:HC_DIR; $s.IconLocation=$env:HC_ICON; "
               "$s.Description='Helion Command'; $s.Save()")
     values = {"HC_EXE": str(Path(sys.executable).with_name("pythonw.exe")), "HC_ARGS": f'"{Path(__file__).resolve()}" --hidden',
-              "HC_DIR": str(HERE.parent), "HC_ICON": str(HERE / "web" / "files" / "emblem.ico") + ",0"}
+              "HC_DIR": str(HERE.parent), "HC_ICON": str(HERE / "web" / "files" / "icon.ico") + ",0"}
     try:
         done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], env={**os.environ, **values},
                               stdin=subprocess.DEVNULL, capture_output=True, timeout=30, creationflags=0x08000000)
@@ -267,11 +267,11 @@ def build(store, actions, manager, port=PORT, gw2=None):
         return web.json_response({"done": await actions.life.stage(manager.guild(b["guild"]), b["id"], b["stage"], me)})
 
     async def favicon(req):
-        return web.FileResponse(HERE / "web" / "files" / "emblem.ico")
+        return web.FileResponse(HERE / "web" / "files" / "icon.ico")
 
     async def manifest(req):
         return web.json_response({"name": "Helion Command", "short_name": "Helion Command", "start_url": "/", "display": "standalone", "background_color": "#131011", "theme_color": "#131011",
-                                  "icons": [{"src": f"/files/emblem{n}.png", "sizes": s, "type": "image/png"} for n, s in (("-48", "48x48"), ("-192", "192x192"), ("", "256x256"))]},
+                                  "icons": [{"src": f"/files/icon{n}.png", "sizes": s, "type": "image/png"} for n, s in (("-48", "48x48"), ("-192", "192x192"), ("-256", "256x256"))]},
                                  content_type="application/manifest+json")
 
     async def restart(req):
