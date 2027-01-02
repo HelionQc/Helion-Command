@@ -32,14 +32,14 @@ class Gw2:
     def __init__(self, store):
         self.store = store
         self.match, self.problem, self.checked, self.roster, self.followed, self.timed = None, "", 0, None, 0, 0
-        self.links = None
+        self.links, self.key_tried = None, 0
         self.seal_old()
         self.lock = asyncio.Lock()
 
     @property
     def cfg(self):
         mine = self.store.config.setdefault("gw2", {})
-        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "owner": "", "follow": None, "timers": {}}.items():
+        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "owner": "", "key_at": 0, "key_ok": 0, "key_bad": 0, "follow": None, "timers": {}}.items():
             mine.setdefault(k, v)
         return mine
 
@@ -67,7 +67,21 @@ class Gw2:
         try:
             return show(text)
         except Exception:
-            raise Problem("Windows could not read the saved Guild Wars 2 key. Paste it again on the WvW page.")
+            raise Problem("Windows could not read the saved Guild Wars 2 key. Paste it again on the Guild page.")
+
+    async def check_key(self):
+        """Ask the game if the leader key still works. One refusal can be a hiccup, three in a row is a dead key."""
+        if not self.cfg["key"]:
+            return
+        self.key_tried = time.time()
+        try:
+            info = await self.get("tokeninfo", self.leader_key())
+            self.cfg.update(key_ok=int(time.time()), key_bad=0, perms=list((info or {}).get("permissions") or self.cfg["perms"]))
+        except KeyProblem:
+            self.cfg["key_bad"] += 1
+            raise
+        finally:
+            self.store.save()
 
     def set_owner(self, name):
         """The name to show for the person who gave the key. Only a label."""
@@ -83,7 +97,7 @@ class Gw2:
     async def set_key(self, key):
         key = key.strip()
         if not key:
-            self.cfg.update(key="", owner="", account="", guild="", guilds=[], perms=[])
+            self.cfg.update(key="", owner="", key_at=0, key_ok=0, key_bad=0, account="", guild="", guilds=[], perms=[])
             self.roster = None
             return self.store.save()
         if not re.fullmatch(r"[0-9A-Fa-f-]{72}", key):
@@ -99,7 +113,7 @@ class Gw2:
             if g:
                 led.append({"id": gid, "name": f"{g['name']} [{g['tag']}]"})
         team = int((acc.get("wvw") or {}).get("team_id") or 0)
-        self.cfg.update(key=hide(key), account=acc["name"], perms=perms, guilds=led, guild=led[0]["id"] if len(led) == 1 else "")
+        self.cfg.update(key=hide(key), key_at=int(time.time()), key_ok=int(time.time()), key_bad=0, account=acc["name"], perms=perms, guilds=led, guild=led[0]["id"] if len(led) == 1 else "")
         if team in TEAMS and not self.cfg["follow"]:
             self.cfg["team"] = team
         self.roster = None
@@ -148,6 +162,11 @@ class Gw2:
 
     # ---------- matchup ----------
     async def refresh(self, now=False):
+        if self.cfg["key"] and time.time() - max(self.key_tried, self.cfg["key_ok"]) > 86400:
+            try:
+                await self.check_key()
+            except Problem:
+                pass
         if not self.cfg["team"] or (not now and time.time() - self.checked < 300):
             return
         async with self.lock:
@@ -455,6 +474,6 @@ class Gw2:
 
     def view(self):
         c = self.cfg
-        return {"has_key": bool(c["key"]), "owner": c["owner"], "key_safe": c["key"].startswith("win:") if c["key"] else works(), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
+        return {"has_key": bool(c["key"]), "owner": c["owner"], "key_at": c["key_at"], "key_ok": c["key_ok"], "key_bad": c["key_bad"], "perms": c["perms"], "key_safe": c["key"].startswith("win:") if c["key"] else works(), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
                 "roster_ok": "guilds" in c["perms"], "match": self.match, "problem": self.problem,
                 "teams": [{"id": str(i), "label": ("NA: " if i < 12000 else "EU: ") + n} for i, n in sorted(TEAMS.items(), key=lambda t: (t[0] > 12000, t[1]))]}

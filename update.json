@@ -1,7 +1,8 @@
 {
- "version": "0.19",
+ "version": "0.20",
  "notes": [
-  "The key box can say who gave permission for the key"
+  "See which Guild Wars 2 keys are registered, what each one is for and if it still works",
+  "The guild roster and its key are now on the Guild page"
  ],
  "files": [
   {
@@ -26,8 +27,8 @@
   },
   {
    "path": "gw2.py",
-   "size": 26747,
-   "sha256": "da6745adf3bcad5fe29e2cadaf5fb4ba38535d43b69b1733254989facbe8ecd3"
+   "size": 27766,
+   "sha256": "565e62418c681a78abb40bbb03bf6beaf1ab00625b32dcc7a1cc76327960de38"
   },
   {
    "path": "links.py",
@@ -36,8 +37,8 @@
   },
   {
    "path": "main.py",
-   "size": 22550,
-   "sha256": "b819d41d6d72d13ea23bd546cfb497d35168f6b2be664c782cf8fa9f7b704ce5"
+   "size": 22613,
+   "sha256": "185e805fe9de3b2d4c0d60c459e58fd5284ab9bae92e1daa3297cc312b4a0285"
   },
   {
    "path": "requirements.txt",
@@ -136,8 +137,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 72590,
-   "sha256": "6f80a3393aa6ae2f21f2e0f54ce5032db65c0a4dda0f710a62473f00189c3aa7"
+   "size": 74863,
+   "sha256": "448aa42041b54c563bf6d3842e58ef02efc4c45c2b7144341f343083d036a7ee"
   },
   {
    "path": "words.py",
