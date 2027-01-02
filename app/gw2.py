@@ -2,6 +2,7 @@
 import asyncio, datetime as dt, re, time, unicodedata
 import aiohttp, discord
 from actions import Problem
+from vault import hide, show, works
 
 API = "https://api.guildwars2.com/v2/"
 SCHEMA = "2024-07-20T01:00:00.000Z"
@@ -32,6 +33,7 @@ class Gw2:
         self.store = store
         self.match, self.problem, self.checked, self.roster, self.followed, self.timed = None, "", 0, None, 0, 0
         self.links = None
+        self.seal_old()
         self.lock = asyncio.Lock()
 
     @property
@@ -57,6 +59,22 @@ class Gw2:
             raise Problem("I can't reach the Guild Wars 2 servers right now. It will try again.")
 
     # ---------- settings ----------
+    def leader_key(self):
+        """The leader key, readable only in memory. Keys saved before 0.18 had no mark in front."""
+        text = self.cfg["key"]
+        if not text.startswith(("win:", "raw:")):
+            return text
+        try:
+            return show(text)
+        except Exception:
+            raise Problem("Windows could not read the saved Guild Wars 2 key. Paste it again on the WvW page.")
+
+    def seal_old(self):
+        """Encrypt a key that an older version saved as plain text."""
+        if self.cfg["key"] and not self.cfg["key"].startswith(("win:", "raw:")):
+            self.cfg["key"] = hide(self.cfg["key"])
+            self.store.save()
+
     async def set_key(self, key):
         key = key.strip()
         if not key:
@@ -76,7 +94,7 @@ class Gw2:
             if g:
                 led.append({"id": gid, "name": f"{g['name']} [{g['tag']}]"})
         team = int((acc.get("wvw") or {}).get("team_id") or 0)
-        self.cfg.update(key=key, account=acc["name"], perms=perms, guilds=led, guild=led[0]["id"] if len(led) == 1 else "")
+        self.cfg.update(key=hide(key), account=acc["name"], perms=perms, guilds=led, guild=led[0]["id"] if len(led) == 1 else "")
         if team in TEAMS and not self.cfg["follow"]:
             self.cfg["team"] = team
         self.roster = None
@@ -138,7 +156,7 @@ class Gw2:
                         self.cfg["team"] = team
                         self.store.save()
                 if self.cfg["key"] and not lead and not now:  # teams are reshuffled every few weeks: follow the account
-                    acc = await self.get("account", self.cfg["key"], v=SCHEMA)
+                    acc = await self.get("account", self.leader_key(), v=SCHEMA)
                     team = int(((acc or {}).get("wvw") or {}).get("team_id") or 0)
                     if team in TEAMS and team != self.cfg["team"]:
                         self.cfg["team"] = team
@@ -401,7 +419,7 @@ class Gw2:
             raise Problem("Your key is missing the guilds permission. Make a new key with account and guilds ticked.")
         if not c["guild"]:
             raise Problem("Pick the guild first." if c["guilds"] else "The game only shows the roster to the guild leader, and this account does not lead a guild.")
-        rows = await self.get(f"guild/{c['guild']}/members", c["key"])
+        rows = await self.get(f"guild/{c['guild']}/members", self.leader_key())
         self.roster = {"at": time.time(), "members": [{"name": r["name"], "rank": r["rank"], "joined": (r.get("joined") or "")[:10]} for r in rows or []]}
 
     def compare(self, guild, links, role_id=""):
@@ -432,6 +450,6 @@ class Gw2:
 
     def view(self):
         c = self.cfg
-        return {"has_key": bool(c["key"]), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
+        return {"has_key": bool(c["key"]), "key_safe": c["key"].startswith("win:") if c["key"] else works(), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
                 "roster_ok": "guilds" in c["perms"], "match": self.match, "problem": self.problem,
                 "teams": [{"id": str(i), "label": ("NA: " if i < 12000 else "EU: ") + n} for i, n in sorted(TEAMS.items(), key=lambda t: (t[0] > 12000, t[1]))]}

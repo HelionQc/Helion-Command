@@ -1,8 +1,7 @@
 {
- "version": "0.17",
+ "version": "0.18",
  "notes": [
-  "A new icon that is easy to see in the taskbar and the window title",
-  "The glow in the emblem moves slower"
+  "The Guild Wars 2 leader key is now encrypted on your PC"
  ],
  "files": [
   {
@@ -27,18 +26,18 @@
   },
   {
    "path": "gw2.py",
-   "size": 25691,
-   "sha256": "a8dab36bed6e581b60c14c5e7d5ef2bf2f3bfed8358cf537bb847eb5c9c1bb10"
+   "size": 26506,
+   "sha256": "8d0350afbb46fb2d65bee18359fbac905d3f3e5e643d99317e0ef597f0add752"
   },
   {
    "path": "links.py",
-   "size": 16157,
-   "sha256": "98a4c0516e2b363103b9007e39dde2f3ea1c27375d7a10f0b2048f744f49b0a3"
+   "size": 14803,
+   "sha256": "34b0ad314290177b445c8cef795dbd20de82825b2b3ee88c8e3d87a23ea96a70"
   },
   {
    "path": "main.py",
    "size": 22399,
-   "sha256": "d88af95b83c55f61a16bfa34d6083fa99ccda471c9306c3bd26180305a641fa4"
+   "sha256": "bc8a2e6ffc6c86fc69f71108e77e8cb1dfaf70bd002bf0f4b669095b8630b993"
   },
   {
    "path": "requirements.txt",
@@ -54,6 +53,11 @@
    "path": "updater.py",
    "size": 6453,
    "sha256": "d975545077453c5c7e0b21019a77a931f8b9a32146422f86f2968240c1bd856d"
+  },
+  {
+   "path": "vault.py",
+   "size": 1710,
+   "sha256": "9c340515dc0c958d1459e109cdb44be74bf13c7354169ec022a4c3354eddaddc"
   },
   {
    "path": "web/files/alegreya-400.woff2",
@@ -132,8 +136,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 71872,
-   "sha256": "1595da1621c3a0a9a0d5ec4637690d350b7a72ed1684904d25199db20de84378"
+   "size": 72242,
+   "sha256": "68fe24044812f0651d11b27ef505955ec6a96fcef646eaa18f28ffe5ffab6057"
   },
   {
    "path": "words.py",
