@@ -1,7 +1,7 @@
 {
- "version": "0.18",
+ "version": "0.19",
  "notes": [
-  "The Guild Wars 2 leader key is now encrypted on your PC"
+  "The key box can say who gave permission for the key"
  ],
  "files": [
   {
@@ -26,8 +26,8 @@
   },
   {
    "path": "gw2.py",
-   "size": 26506,
-   "sha256": "8d0350afbb46fb2d65bee18359fbac905d3f3e5e643d99317e0ef597f0add752"
+   "size": 26747,
+   "sha256": "da6745adf3bcad5fe29e2cadaf5fb4ba38535d43b69b1733254989facbe8ecd3"
   },
   {
    "path": "links.py",
@@ -36,8 +36,8 @@
   },
   {
    "path": "main.py",
-   "size": 22399,
-   "sha256": "bc8a2e6ffc6c86fc69f71108e77e8cb1dfaf70bd002bf0f4b669095b8630b993"
+   "size": 22550,
+   "sha256": "b819d41d6d72d13ea23bd546cfb497d35168f6b2be664c782cf8fa9f7b704ce5"
   },
   {
    "path": "requirements.txt",
@@ -136,8 +136,8 @@
   },
   {
    "path": "web/index.html",
-   "size": 72242,
-   "sha256": "68fe24044812f0651d11b27ef505955ec6a96fcef646eaa18f28ffe5ffab6057"
+   "size": 72590,
+   "sha256": "6f80a3393aa6ae2f21f2e0f54ce5032db65c0a4dda0f710a62473f00189c3aa7"
   },
   {
    "path": "words.py",

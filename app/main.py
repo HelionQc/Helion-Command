@@ -12,7 +12,7 @@ from bot import Manager, PERMS
 from store import Store
 import updater, words
 
-VERSION, PORT = "0.18", 8420
+VERSION, PORT = "0.19", 8420
 HERE = Path(__file__).resolve().parent
 OWNER = "You (app)"
 STARTED, AGAIN = time.time(), 42  # AGAIN: exit code that means "start me again"
@@ -242,6 +242,10 @@ def build(store, actions, manager, port=PORT, gw2=None):
         b = await req.json()
         if "key" in b:
             await gw2.set_key(str(b["key"]))
+            if b["key"] and b.get("owner"):
+                gw2.set_owner(b["owner"])
+        elif "owner" in b:
+            gw2.set_owner(b["owner"])
         elif "follow" in b:
             await gw2.follow(b["follow"])
         else:

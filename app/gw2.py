@@ -39,7 +39,7 @@ class Gw2:
     @property
     def cfg(self):
         mine = self.store.config.setdefault("gw2", {})
-        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "follow": None, "timers": {}}.items():
+        for k, v in {"key": "", "team": 0, "account": "", "guild": "", "guilds": [], "perms": [], "owner": "", "follow": None, "timers": {}}.items():
             mine.setdefault(k, v)
         return mine
 
@@ -69,6 +69,11 @@ class Gw2:
         except Exception:
             raise Problem("Windows could not read the saved Guild Wars 2 key. Paste it again on the WvW page.")
 
+    def set_owner(self, name):
+        """The name to show for the person who gave the key. Only a label."""
+        self.cfg["owner"] = " ".join(str(name).split())[:40]
+        self.store.save()
+
     def seal_old(self):
         """Encrypt a key that an older version saved as plain text."""
         if self.cfg["key"] and not self.cfg["key"].startswith(("win:", "raw:")):
@@ -78,7 +83,7 @@ class Gw2:
     async def set_key(self, key):
         key = key.strip()
         if not key:
-            self.cfg.update(key="", account="", guild="", guilds=[], perms=[])
+            self.cfg.update(key="", owner="", account="", guild="", guilds=[], perms=[])
             self.roster = None
             return self.store.save()
         if not re.fullmatch(r"[0-9A-Fa-f-]{72}", key):
@@ -450,6 +455,6 @@ class Gw2:
 
     def view(self):
         c = self.cfg
-        return {"has_key": bool(c["key"]), "key_safe": c["key"].startswith("win:") if c["key"] else works(), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
+        return {"has_key": bool(c["key"]), "owner": c["owner"], "key_safe": c["key"].startswith("win:") if c["key"] else works(), "account": c["account"], "team": str(c["team"] or ""), "follow": (c["follow"] or {}).get("name", ""), "team_name": TEAMS.get(c["team"], ""), "guilds": c["guilds"], "guild": c["guild"],
                 "roster_ok": "guilds" in c["perms"], "match": self.match, "problem": self.problem,
                 "teams": [{"id": str(i), "label": ("NA: " if i < 12000 else "EU: ") + n} for i, n in sorted(TEAMS.items(), key=lambda t: (t[0] > 12000, t[1]))]}
